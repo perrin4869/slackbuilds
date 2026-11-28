@@ -29,13 +29,15 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
+          # sbo/<category>/<prgnam>/<file> -> {category, prgnam}
           changed="$(git diff --name-only --diff-filter=d "origin/$BASE_REF" HEAD -- 'sbo/*/*/*' \
-            | cut -d/ -f1-3 | sort -u)"
-          echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
+            | cut -d/ -f2-3 | sort -u)"
+          echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c \
+            '[splits("\n") | select(length > 0) | split("/") | {category: .[0], prgnam: .[1]}]')" \
             >> "$GITHUB_OUTPUT"
 
   build:
-    name: ${{ matrix.package }}
+    name: ${{ matrix.package.category }}/${{ matrix.package.prgnam }}
     needs: discover
     if: needs.discover.outputs.packages != '[]'
     runs-on: ubuntu-24.04
@@ -47,32 +49,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Derive category/prgnam from path
+      - name: Select build image
         id: meta
         env:
-          # Untrusted input: keep in env, see the Security section in README.
-          MATRIX_PACKAGE: ${{ matrix.package }}
+          # Untrusted input (names from a PR diff): keep in env, see the
+          # Security section in README.
+          PRGNAM: ${{ matrix.package.prgnam }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
-          category="$(basename "$(dirname "$MATRIX_PACKAGE")")"
-          prgnam="$(basename "$MATRIX_PACKAGE")"
-          echo "category=$category" >> "$GITHUB_OUTPUT"
-          echo "prgnam=$prgnam" >> "$GITHUB_OUTPUT"
-
-          load_package_conf "packages/${prgnam}.conf"
+          load_package_conf "packages/${PRGNAM}.conf"
           echo "image=ghcr.io/perrin4869/slackbuilds${CHECK_IMAGE:+-$CHECK_IMAGE}:15.0" >> "$GITHUB_OUTPUT"
 
       - name: Clone upstream and overlay changed files
         env:
-          MATRIX_PACKAGE: ${{ matrix.package }}
-          CATEGORY: ${{ steps.meta.outputs.category }}
-          PRGNAM: ${{ steps.meta.outputs.prgnam }}
+          CATEGORY: ${{ matrix.package.category }}
+          PRGNAM: ${{ matrix.package.prgnam }}
         run: |
           set -euo pipefail
           git clone --quiet --depth 1 --branch master \
             https://github.com/SlackBuildsOrg/slackbuilds.git upstream-tree
-          cp "${MATRIX_PACKAGE}/${PRGNAM}.info" "${MATRIX_PACKAGE}/${PRGNAM}.SlackBuild" \
+          src="sbo/${CATEGORY}/${PRGNAM}"
+          cp "$src/${PRGNAM}.info" "$src/${PRGNAM}.SlackBuild" \
             "upstream-tree/${CATEGORY}/${PRGNAM}/"
 
       - name: Pull build image
@@ -82,8 +80,8 @@ jobs:
 
       - name: sbolint + build + sbopkglint
         env:
-          CATEGORY: ${{ steps.meta.outputs.category }}
-          PRGNAM: ${{ steps.meta.outputs.prgnam }}
+          CATEGORY: ${{ matrix.package.category }}
+          PRGNAM: ${{ matrix.package.prgnam }}
           IMAGE: ${{ steps.meta.outputs.image }}
         run: |
           set -euo pipefail
@@ -121,7 +119,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-${{ steps.meta.outputs.prgnam }}
+          name: build-${{ matrix.package.prgnam }}
           path: |
             build-log.txt
             out/*.tgz
