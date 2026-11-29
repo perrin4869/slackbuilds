@@ -5,8 +5,8 @@ on:
   pull_request:
     paths:
       - 'scripts/**'
+      - '.github/**'
       - '.editorconfig'
-      - '.github/workflows/lint.yml'
 
 permissions:
   contents: read
@@ -24,3 +24,26 @@ jobs:
 
       # Style comes from .editorconfig.
       - run: shfmt -d scripts/
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Preinstalled on the runner. Info level is not enforced: it only has
+      # upstream's rust-info.sh, plus a not-followed source and a false
+      # positive in update-package.sh.
+      - run: shellcheck --severity=warning scripts/*.sh
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Also runs the runner's shellcheck over every run: block. Runner
+      # labels come from .github/actionlint.yaml.
+      - uses: raven-actions/actionlint@v2
+        with:
+          version: 1.7.12
