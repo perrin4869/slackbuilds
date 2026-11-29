@@ -32,6 +32,11 @@ load_package_conf() {
     [ -n "$SOURCE" ] || die "$conf: SOURCE not set"
 }
 
+check_image() {
+    local owner="${1:?owner required}"
+    printf '%s' "ghcr.io/${owner}/slackbuilds${CHECK_IMAGE:+-$CHECK_IMAGE}:15.0"
+}
+
 # "owner/repo" from a github.com/codeberg.org URL; anything else unchanged.
 repo_path_from_url() {
     local url="$1"

@@ -55,11 +55,12 @@ jobs:
           # Untrusted input (names from a PR diff): keep in env, see the
           # Security section in README.
           PRGNAM: ${{ matrix.package.prgnam }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
           load_package_conf "packages/${PRGNAM}.conf"
-          echo "image=ghcr.io/perrin4869/slackbuilds${CHECK_IMAGE:+-$CHECK_IMAGE}:15.0" >> "$GITHUB_OUTPUT"
+          echo "image=$(check_image "$OWNER")" >> "$GITHUB_OUTPUT"
 
       - name: Clone upstream and overlay changed files
         env:
