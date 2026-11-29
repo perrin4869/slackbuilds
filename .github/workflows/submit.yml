@@ -70,6 +70,7 @@ jobs:
         env:
           SBO_SUBMIT_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
           GH_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
+          SBO_FORK: ${{ github.repository_owner }}/sbo
           MATRIX_PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail

@@ -7,7 +7,6 @@ set -euo pipefail
 UPSTREAM_OWNER="SlackBuildsOrg"
 UPSTREAM_REPO="slackbuilds"
 UPSTREAM_REF="master"
-SBO_FORK="perrin4869/sbo"
 
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -334,9 +333,11 @@ EOF
     log "generated $out_dir/${PRGNAM}.info and $out_dir/${PRGNAM}.SlackBuild"
 }
 
-# Usage: render_pr_body <prgnam> <version>
+# Usage: render_pr_body <prgnam> <version> <fork>
+# <fork> is the owner/repo the submission branch is pushed to.
 render_pr_body() {
-    local prgnam="${1:?prgnam required}" version="${2:?version required}"
+    local prgnam="${1:?prgnam required}" version="${2:?version required}" \
+        fork="${3:?fork required}"
     load_package_conf "$PACKAGES_DIR/${prgnam}.conf"
     [ "$prgnam" = "$PRGNAM" ] || die "$PACKAGES_DIR/${prgnam}.conf declares PRGNAM=$PRGNAM"
 
@@ -345,7 +346,7 @@ Detected upstream update: **${CATEGORY}/${PRGNAM} → ${version}**.
 
 Merging submits **Files changed** to
 [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
-from \`${SBO_FORK}:${PRGNAM}/${version}\`, as
+from \`${fork}:${PRGNAM}/${version}\`, as
 \`${CATEGORY}/${PRGNAM}: Updated for version ${version}\`.
 \`submit.yml\` regenerates against a fresh upstream clone at merge time,
 and notes it on the upstream PR if the result differs.

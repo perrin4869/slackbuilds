@@ -36,11 +36,12 @@ jobs:
           # Untrusted input: keep in env, see the Security section in README.
           INPUT_PRGNAM: ${{ inputs.prgnam }}
           INPUT_VERSION: ${{ inputs.version }}
+          SBO_FORK: ${{ github.repository_owner }}/sbo
         run: |
           set -euo pipefail
           scripts/update-package.sh "$INPUT_PRGNAM" "$INPUT_VERSION"
           source scripts/lib.sh
-          render_pr_body "$INPUT_PRGNAM" "$INPUT_VERSION" > /tmp/pr-body.md
+          render_pr_body "$INPUT_PRGNAM" "$INPUT_VERSION" "$SBO_FORK" > /tmp/pr-body.md
 
       # A PAT, because workflows on PRs opened by github-actions[bot] need
       # manual approval. One branch per package, so a newer version updates
