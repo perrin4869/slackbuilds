@@ -88,6 +88,7 @@ jobs:
       - name: Rebuild image if SBo has a newer sbo-maintainer-tools
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/slackbuilds:15.0
         run: |
           set -euo pipefail
           source scripts/lib.sh
@@ -95,8 +96,8 @@ jobs:
           latest="$(upstream_version system sbo-maintainer-tools 15.0)"
           [ -n "$latest" ] || die "couldn't read system/sbo-maintainer-tools VERSION from SBo"
 
-          docker pull --quiet ghcr.io/perrin4869/slackbuilds:15.0
-          current="$(docker run --rm ghcr.io/perrin4869/slackbuilds:15.0 sbolint --version)"
+          docker pull --quiet "$IMAGE"
+          current="$(docker run --rm "$IMAGE" sbolint --version)"
 
           if ! version_gt "$latest" "$current"; then
             echo "up to date: $current"

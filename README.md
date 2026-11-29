@@ -91,7 +91,7 @@ parses it ([script injection](https://docs.github.com/en/actions/reference/secur
 
 ## Images
 
-`image.yml` builds `ghcr.io/perrin4869/slackbuilds:15.0` on Dockerfile
+`image.yml` builds `ghcr.io/<owner>/slackbuilds:15.0` on Dockerfile
 changes and monthly. It also builds `slackbuilds-rust-opt` and
 `slackbuilds-google-go-lang`, which preinstall that toolchain for packages
 that set `CHECK_IMAGE`.

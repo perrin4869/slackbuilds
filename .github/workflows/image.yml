@@ -20,6 +20,9 @@ permissions:
   contents: read
   packages: write
 
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/slackbuilds
+
 jobs:
   build:
     name: Build + push slackbuilds:15.0 and its two toolchain variants
@@ -65,13 +68,13 @@ jobs:
           load: true
           push: true
           tags: |
-            ghcr.io/perrin4869/slackbuilds:15.0
-            ghcr.io/perrin4869/slackbuilds:15.0-${{ steps.date.outputs.tag }}
+            ${{ env.IMAGE }}:15.0
+            ${{ env.IMAGE }}:15.0-${{ steps.date.outputs.tag }}
 
       # Local-only tag for Dockerfile.*'s FROM. Listing it in tags: above
       # would try to push it to docker.io.
       - name: Tag slackbuilds:15.0 locally
-        run: docker tag ghcr.io/perrin4869/slackbuilds:15.0 slackbuilds:15.0
+        run: docker tag "$IMAGE:15.0" slackbuilds:15.0
 
       - name: Build + push slackbuilds-google-go-lang:15.0
         uses: docker/build-push-action@v7
@@ -80,8 +83,8 @@ jobs:
           file: Dockerfile.google-go-lang
           push: true
           tags: |
-            ghcr.io/perrin4869/slackbuilds-google-go-lang:15.0
-            ghcr.io/perrin4869/slackbuilds-google-go-lang:15.0-${{ steps.date.outputs.tag }}
+            ${{ env.IMAGE }}-google-go-lang:15.0
+            ${{ env.IMAGE }}-google-go-lang:15.0-${{ steps.date.outputs.tag }}
 
       - name: Build + push slackbuilds-rust-opt:15.0
         uses: docker/build-push-action@v7
@@ -90,5 +93,5 @@ jobs:
           file: Dockerfile.rust-opt
           push: true
           tags: |
-            ghcr.io/perrin4869/slackbuilds-rust-opt:15.0
-            ghcr.io/perrin4869/slackbuilds-rust-opt:15.0-${{ steps.date.outputs.tag }}
+            ${{ env.IMAGE }}-rust-opt:15.0
+            ${{ env.IMAGE }}-rust-opt:15.0-${{ steps.date.outputs.tag }}
