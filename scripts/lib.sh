@@ -14,7 +14,10 @@ PACKAGES_DIR="$REPO_ROOT/packages"
 SBO_DIR="$REPO_ROOT/sbo"
 
 log() { printf '%s\n' "$*" >&2; }
-die() { log "error: $*"; exit 1; }
+die() {
+    log "error: $*"
+    exit 1
+}
 
 # --- package config -----------------------------------------------------
 
@@ -82,7 +85,7 @@ version_gt() {
 fetch_upstream_file() {
     local path="$1" ref="${2:-$UPSTREAM_REF}"
     gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${path}?ref=${ref}" \
-        -H 'Accept: application/vnd.github.raw' 2>/dev/null || true
+        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true
 }
 
 # Usage: upstream_version <category> <prgnam> [ref]
@@ -104,7 +107,7 @@ nvchecker_version() {
     } > "$workdir/config.toml"
     echo '{}' > "$workdir/old.json"
     nvchecker -l warning -c "$workdir/config.toml" >&2 || log "warn: nvchecker failed"
-    jq -r '.data.pkg.version // empty' "$workdir/new.json" 2>/dev/null || true
+    jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true
     rm -rf "$workdir"
 }
 
@@ -146,11 +149,14 @@ resolve_latest() {
     [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
     case "$SOURCE" in
         https://github.com/*)
-            resolve_scm_version github "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX" ;;
+            resolve_scm_version github "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX"
+            ;;
         https://codeberg.org/*)
-            resolve_scm_version gitea "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX" codeberg.org ;;
+            resolve_scm_version gitea "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX" codeberg.org
+            ;;
         *)
-            die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
+            die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)"
+            ;;
     esac
 }
 
@@ -160,10 +166,10 @@ resolve_latest() {
 pending_version() {
     local repo branch="update/${PRGNAM}" open
     repo="${GITHUB_REPOSITORY:-$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner)}"
-    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2>/dev/null || echo 0)"
+    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
     [ "$open" -gt 0 ] || return 0
     { gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
-        -H 'Accept: application/vnd.github.raw' 2>/dev/null || true; } | info_get /dev/stdin VERSION
+        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION
 }
 
 # Given a loaded conf and a candidate version (empty = unresolved), print
@@ -174,7 +180,7 @@ pending_version() {
 #   UNRESOLVED <prgnam>
 check_result() {
     local latest="$1" tracked upstream pending
-    tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2>/dev/null || true)"
+    tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
 
     if [ "$FROZEN" = 1 ]; then
         if [ -n "$latest" ] && version_gt "$latest" "$tracked"; then
@@ -307,7 +313,7 @@ DOWNLOAD_x86_64=\"\"
 MD5SUM_x86_64=\"\""
             fi
 
-            cat > "$out_dir/${PRGNAM}.info" <<EOF
+            cat > "$out_dir/${PRGNAM}.info" << EOF
 PRGNAM="$PRGNAM"
 VERSION="$version"
 HOMEPAGE="$homepage"
@@ -346,7 +352,7 @@ render_pr_body() {
     load_package_conf "$PACKAGES_DIR/${prgnam}.conf"
     [ "$prgnam" = "$PRGNAM" ] || die "$PACKAGES_DIR/${prgnam}.conf declares PRGNAM=$PRGNAM"
 
-    cat <<EOF
+    cat << EOF
 Detected upstream update: **${CATEGORY}/${PRGNAM} → ${version}**.
 
 Merging submits **Files changed** to
