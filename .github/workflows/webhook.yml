@@ -27,51 +27,62 @@ jobs:
     name: React to release webhook
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.detect.outputs.matrix }}
+      matrix: ${{ steps.report.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check version
-        id: detect
+      - name: Check dispatched version
+        id: dispatch
+        if: github.event_name == 'workflow_dispatch'
         env:
-          # Untrusted input: keep in env, see the Security section in README.
-          PROJECT: ${{ github.event.client_payload.project }}
-          WEBHOOK_VERSION: ${{ github.event.client_payload.version }}
-          DISPATCH_PACKAGE: ${{ github.event.inputs.package }}
-          DISPATCH_VERSION: ${{ github.event.inputs.version }}
+          PACKAGE: ${{ github.event.inputs.package }}
+          VERSION: ${{ github.event.inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
 
-          if [ -n "$DISPATCH_PACKAGE" ]; then
-            package="$DISPATCH_PACKAGE"
-            version="$DISPATCH_VERSION"
-          elif [ -n "$PROJECT" ]; then
-            package="$(find_package_by_repo "$PROJECT")"
-            version="$WEBHOOK_VERSION"
-            if [ -z "$package" ]; then
-              # log, not ::warning::: an annotation would parse this untrusted
-              # value as workflow commands.
-              log "warn: no packages/*.conf has SOURCE for $PROJECT"
-            fi
-          else
-            echo "::error::no client_payload.project and no package input"
-            exit 1
+          conf="packages/${PACKAGE}.conf"
+          [ -f "$conf" ] || die "no such package: $PACKAGE"
+          result="$(check_known "$conf" "$VERSION")"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - name: Check webhook version
+        id: webhook
+        if: github.event_name == 'repository_dispatch'
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          PROVIDER: ${{ github.event.client_payload.provider }}
+          PROJECT: ${{ github.event.client_payload.project }}
+          VERSION: ${{ github.event.client_payload.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
+            "${VERSION:?not in the webhook payload}"
+
+          package="$(find_package_by_project "$PROVIDER" "$PROJECT")"
+          if [ -z "$package" ]; then
+            log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
+            echo "result=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-          result=""
-          if [ -n "$package" ]; then
-            conf="packages/${package}.conf"
-            if [ ! -f "$conf" ]; then
-              result="UNRESOLVED $package (no such package config: $conf)"
-            else
-              result="$(check_known "$conf" "$version")" || result="UNRESOLVED $package (check failed - see log)"
-            fi
-          fi
+          result="$(check_known "packages/${package}.conf" "$VERSION")"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
 
-          printf '%s\n' "$result" | results_summary 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(printf '%s\n' "$result" | results_matrix)" >> "$GITHUB_OUTPUT"
+      - name: Report
+        id: report
+        env:
+          RESULT: ${{ steps.dispatch.outputs.result || steps.webhook.outputs.result }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          printf '%s\n' "$RESULT" | results_summary 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(printf '%s\n' "$RESULT" | results_matrix)" >> "$GITHUB_OUTPUT"
 
   open-update-prs:
     needs: webhook

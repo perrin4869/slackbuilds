@@ -48,13 +48,20 @@ repo_path_from_url() {
     printf '%s' "${url%/}"
 }
 
-# PRGNAM whose SOURCE is the "owner/repo" in $1, or nothing.
-find_package_by_repo() {
-    local repo="$1" conf
+# PRGNAM whose SOURCE is <project> on a newreleases.io <provider> id, or
+# nothing (including for a provider no package can be hosted on).
+# Usage: find_package_by_project <provider> <project>
+find_package_by_project() {
+    local provider="$1" project="$2" host conf
+    case "$provider" in
+        github) host=https://github.com ;;
+        codeberg) host=https://codeberg.org ;;
+        *) return 0 ;;
+    esac
     for conf in "$PACKAGES_DIR"/*.conf; do
         [ -e "$conf" ] || continue
         load_package_conf "$conf"
-        if [ "$(repo_path_from_url "$SOURCE")" = "$repo" ]; then
+        if [ "${SOURCE%/}" = "$host/$project" ]; then
             echo "$PRGNAM"
             return
         fi
