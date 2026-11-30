@@ -83,7 +83,7 @@ jobs:
               exit 0
             fi
 
-            github_repo="$(repo_path_from_url "$SOURCE")"
+            github_repo="${SOURCE#https://github.com/}"
 
             existing="$(printf '%s' "$existing_json" \
               | jq -r --arg name "$github_repo" '.projects[]? | select(.provider=="github" and .name==$name)')"

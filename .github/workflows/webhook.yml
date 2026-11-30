@@ -72,7 +72,7 @@ jobs:
           package=""
           for conf in packages/*.conf; do
             load_package_conf "$conf"
-            if [ -n "$host" ] && [ "${SOURCE%/}" = "$host/$PROJECT" ]; then
+            if [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ]; then
               package="$PRGNAM"
               break
             fi

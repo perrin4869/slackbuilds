@@ -40,14 +40,6 @@ check_image() {
     printf '%s' "ghcr.io/${owner}/slackbuilds${CHECK_IMAGE:+-$CHECK_IMAGE}:15.0"
 }
 
-# "owner/repo" from a github.com/codeberg.org URL; anything else unchanged.
-repo_path_from_url() {
-    local url="$1"
-    url="${url#https://github.com/}"
-    url="${url#https://codeberg.org/}"
-    printf '%s' "${url%/}"
-}
-
 subst_version() {
     local template="$1" version="$2"
     printf '%s' "${template//%VERSION%/$version}"
@@ -136,10 +128,10 @@ resolve_latest() {
     [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
     case "$SOURCE" in
         https://github.com/*)
-            resolve_scm_version github "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX"
+            resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX"
             ;;
         https://codeberg.org/*)
-            resolve_scm_version gitea "$(repo_path_from_url "$SOURCE")" "$TAG_REGEX" codeberg.org
+            resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org
             ;;
         *)
             die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)"
