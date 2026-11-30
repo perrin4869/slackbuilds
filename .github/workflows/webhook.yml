@@ -63,7 +63,21 @@ jobs:
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"
 
-          package="$(find_package_by_project "$PROVIDER" "$PROJECT")"
+          case "$PROVIDER" in
+            github) host=https://github.com ;;
+            codeberg) host=https://codeberg.org ;;
+            *) host= ;;
+          esac
+
+          package=""
+          for conf in packages/*.conf; do
+            load_package_conf "$conf"
+            if [ -n "$host" ] && [ "${SOURCE%/}" = "$host/$PROJECT" ]; then
+              package="$PRGNAM"
+              break
+            fi
+          done
+
           if [ -z "$package" ]; then
             log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
             echo "result=" >> "$GITHUB_OUTPUT"
