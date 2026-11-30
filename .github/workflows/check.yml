@@ -91,30 +91,12 @@ jobs:
           # which fails for sources not on SBo's signed mirror.
           docker run --rm \
             -v "$PWD/upstream-tree:/var/lib/sbopkg/local/local" \
+            -v "$PWD/scripts/check-build.sh:/check-build.sh:ro" \
             -v sbo-cache:/var/cache/sbopkg \
             -v "$PWD/out:/output" \
             -e CATEGORY -e PRGNAM \
             "$IMAGE" \
-            bash -lc '
-              set -euo pipefail
-              sed -i "s/^REPO_BRANCH=.*/REPO_BRANCH=local/;s/^REPO_NAME=.*/REPO_NAME=local/" /etc/sbopkg/sbopkg.conf
-              cd /var/lib/sbopkg/local/local
-              sbolint "${CATEGORY}/${PRGNAM}"
-              sqg -p "${PRGNAM}"
-              # With both a queue and a package named PRGNAM, sbopkg asks
-              # which one is meant and hangs without a tty; .sqf disambiguates.
-              # sqg only writes a queue when REQUIRES is non-empty.
-              if [ -f "/var/lib/sbopkg/queues/${PRGNAM}.sqf" ]; then
-                BUILD_TARGET="${PRGNAM}.sqf"
-              else
-                BUILD_TARGET="${PRGNAM}"
-              fi
-              # -k skips the toolchain preinstalled in CHECK_IMAGE variants.
-              sbopkg -B -e stop -k -i "$BUILD_TARGET"
-              pkg="$(ls "/tmp/${PRGNAM}"-*.tgz | head -1)"
-              sbopkglint "$pkg"
-              cp "$pkg" /output/
-            ' 2>&1 | tee build-log.txt
+            bash -l /check-build.sh 2>&1 | tee build-log.txt
 
       - name: Upload build log + package
         if: always()
