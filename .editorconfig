@@ -6,10 +6,6 @@ indent_size = 4
 space_redirects = true
 switch_case_indent = true
 
-# Inherited from upstream; keeps its 2-space style.
-[scripts/rust-info.sh]
-indent_size = 2
-
 # Verbatim copies of upstream; shfmt skips them only with --apply-ignore when a file is named explicitly.
 [sbo/**]
 ignore = true
