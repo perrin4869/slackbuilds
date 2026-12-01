@@ -41,8 +41,8 @@ jobs:
             # and would otherwise submit the same version twice.
             changed=""
             for f in $(git diff --name-only --diff-filter=M "$BEFORE" "$GITHUB_SHA" -- 'sbo/*/*/*.info'); do
-              [ "$(git show "$BEFORE:$f" | info_get /dev/stdin VERSION)" != \
-                "$(git show "$GITHUB_SHA:$f" | info_get /dev/stdin VERSION)" ] || continue
+              [ "$(git show "$BEFORE:$f" | info_get - VERSION)" != \
+                "$(git show "$GITHUB_SHA:$f" | info_get - VERSION)" ] || continue
               changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
             done
             changed="$(printf '%s' "$changed" | sort -u)"

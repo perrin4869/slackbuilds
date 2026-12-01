@@ -64,8 +64,8 @@ version_gt() {
 # Usage: upstream_version <category> <prgnam> [ref]
 upstream_version() {
     local category="$1" prgnam="$2" ref="${3:-$UPSTREAM_REF}"
-    { gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${ref}" \
-        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION
+    gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${ref}" \
+        -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true
 }
 
 # --- version resolution ---------------------------------------------
@@ -118,8 +118,8 @@ check_result() {
     branch="update/${PRGNAM}"
     open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
     if [ "$open" -gt 0 ]; then
-        pending="$({ gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
-            -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION)"
+        pending="$(gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
+            -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true)"
     else
         pending=""
     fi
