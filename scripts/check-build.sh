@@ -25,8 +25,17 @@ else
 fi
 
 # -k skips the toolchain preinstalled in CHECK_IMAGE variants.
-sbopkg -B -e stop -k -i "$BUILD_TARGET"
+log="$(mktemp)"
+sbopkg -B -e stop -k -i "$BUILD_TARGET" 2>&1 | tee "$log"
 
-pkg="$(ls "/tmp/${PRGNAM}"-*.tgz | head -1)"
+# sbopkg exits 0 even when the build fails, so go by what it reports: a
+# "Built package: <file>" line per package in the queue, dependencies first.
+built="$(sed -n 's/^Built package: //p' "$log" | tail -1)"
+if [ "${built%-*-*-*}" != "$PRGNAM" ]; then
+    echo "error: sbopkg did not build $PRGNAM (last package built: ${built:-none})" >&2
+    exit 1
+fi
+pkg="/tmp/$built"
+
 sbopkglint "$pkg"
 cp "$pkg" /output/
