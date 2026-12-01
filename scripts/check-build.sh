@@ -1,17 +1,15 @@
 #!/bin/bash
-# Lint, build and lint-check one package inside the check image. check.yml
-# mounts this file, the upstream tree at /var/lib/sbopkg/local/local (also the
-# working directory) and an /output directory, and sets CATEGORY, PRGNAM and
-# REPO_NAME/REPO_BRANCH=local so sbopkg builds from that tree.
+# Lint, build and lint-check one package of an SBo-style tree with sbolint,
+# sbopkg and sbopkglint.
 #
-# Run it as a login shell (bash -l) so /etc/profile.d is applied; the
-# google-go-lang image needs its go.sh.
+# Expects the tree root as the working directory and as sbopkg's active
+# repository (REPO_NAME/REPO_BRANCH, see sbopkg.conf), CATEGORY and PRGNAM
+# set, and an /output directory, where the built package is copied.
+#
+# Run it as a login shell (bash -l) so /etc/profile.d is applied; toolchain
+# packages such as google-go-lang set up their environment there.
 
 set -euo pipefail
-
-# Unset, sbopkg would build upstream's copy from the image's SBo mirror
-# instead of the mounted tree, and pass.
-: "${REPO_NAME:?set by check.yml}" "${REPO_BRANCH:?set by check.yml}"
 
 sbolint "${CATEGORY}/${PRGNAM}"
 sqg -p "${PRGNAM}"
@@ -25,7 +23,7 @@ else
     BUILD_TARGET="${PRGNAM}"
 fi
 
-# -k skips the toolchain preinstalled in CHECK_IMAGE variants.
+# -k skips dependencies that are already installed.
 log="$(mktemp)"
 sbopkg -B -e stop -k -i "$BUILD_TARGET" 2>&1 | tee "$log"
 

@@ -89,7 +89,9 @@ jobs:
           mkdir -p out
           # The "local" repo slot, not SBo/15.0: that one has CheckGPG=GPG,
           # which fails for sources not on SBo's signed mirror. sbopkg.conf
-          # only sets REPO_NAME/REPO_BRANCH as defaults, so these win.
+          # only sets REPO_NAME/REPO_BRANCH as defaults, so these win; without
+          # them sbopkg builds the image's SBo copy of the package, not the
+          # mounted tree, and passes.
           docker run --rm \
             -v "$PWD/upstream-tree:/var/lib/sbopkg/local/local" \
             -w /var/lib/sbopkg/local/local \
