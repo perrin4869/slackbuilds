@@ -95,14 +95,10 @@ jobs:
 
       - name: Report
         id: report
-        env:
-          RESULT: ${{ steps.dispatch.outputs.result || steps.webhook.outputs.result }}
-        run: |
-          set -euo pipefail
-          source scripts/lib.sh
-
-          printf '%s\n' "$RESULT" | results_summary 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(printf '%s\n' "$RESULT" | results_matrix)" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/report
+        with:
+          title: Release webhook
+          result: ${{ steps.dispatch.outputs.result || steps.webhook.outputs.result }}
 
   open-update-prs:
     needs: webhook

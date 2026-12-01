@@ -1,0 +1,40 @@
+---
+name: Report results
+description: >-
+  Write status lines to the job summary and turn the NEEDS_UPDATE ones into
+  the matrix for open-update-prs.yml.
+
+inputs:
+  title:
+    description: Summary heading
+    required: true
+  result:
+    description: Status lines from check_result, one per line
+    required: false
+    default: ''
+
+outputs:
+  matrix:
+    description: JSON array of {prgnam, category, version}
+    value: ${{ steps.report.outputs.matrix }}
+
+runs:
+  using: composite
+  steps:
+    - id: report
+      shell: bash
+      env:
+        TITLE: ${{ inputs.title }}
+        RESULT: ${{ inputs.result }}
+      run: |
+        set -euo pipefail
+        {
+          printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "$TITLE"
+          while IFS=' ' read -r status prgnam rest; do
+            [ -n "$status" ] || continue
+            printf '| %s | %s | %s |\n' "$status" "$prgnam" "$rest"
+          done <<< "$RESULT"
+        } >> "$GITHUB_STEP_SUMMARY"
+        matrix="$(printf '%s\n' "$RESULT" | jq -R -s -c '[splits("\n") | split(" ")
+          | select(.[0] == "NEEDS_UPDATE") | {prgnam: .[1], category: .[2], version: .[3]}]')"
+        echo "matrix=$matrix" >> "$GITHUB_OUTPUT"

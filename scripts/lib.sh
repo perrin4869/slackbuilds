@@ -172,19 +172,3 @@ check_result() {
 
     echo "NEEDS_UPDATE $PRGNAM $CATEGORY $latest"
 }
-
-# Markdown table of status lines (stdin) for $GITHUB_STEP_SUMMARY.
-results_summary() {
-    local title="$1" status prgnam rest
-    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "$title"
-    while IFS=' ' read -r status prgnam rest; do
-        [ -n "$status" ] || continue
-        printf '| %s | %s | %s |\n' "$status" "$prgnam" "$rest"
-    done
-}
-
-# JSON matrix of the NEEDS_UPDATE status lines (stdin).
-results_matrix() {
-    jq -R -s -c '[splits("\n") | split(" ") | select(.[0] == "NEEDS_UPDATE")
-        | {prgnam: .[1], category: .[2], version: .[3]}]'
-}

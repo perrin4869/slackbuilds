@@ -24,7 +24,7 @@ jobs:
     name: Poll for updates
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.dispatch.outputs.matrix || steps.poll.outputs.matrix }}
+      matrix: ${{ steps.report.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
@@ -62,8 +62,7 @@ jobs:
           fi
 
           result="$(check_result "$latest")"
-          printf '%s\n' "$result" | results_summary 'Poll results' >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(printf '%s\n' "$result" | results_matrix)" >> "$GITHUB_OUTPUT"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
 
       - name: Poll every POLL=1 package
         id: poll
@@ -86,8 +85,15 @@ jobs:
             result+="$line"$'\n'
           done
 
-          printf '%s' "$result" | results_summary 'Poll results' >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(printf '%s' "$result" | results_matrix)" >> "$GITHUB_OUTPUT"
+          # Status lines start with a status word, so none can be the delimiter.
+          printf 'result<<EOF\n%sEOF\n' "$result" >> "$GITHUB_OUTPUT"
+
+      - name: Report
+        id: report
+        uses: ./.github/actions/report
+        with:
+          title: Poll results
+          result: ${{ steps.dispatch.outputs.result || steps.poll.outputs.result }}
 
   open-update-prs:
     needs: poll
