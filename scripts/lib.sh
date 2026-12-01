@@ -40,11 +40,6 @@ check_image() {
     printf '%s' "ghcr.io/${owner}/slackbuilds${CHECK_IMAGE:+-$CHECK_IMAGE}:15.0"
 }
 
-subst_version() {
-    local template="$1" version="$2"
-    printf '%s' "${template//%VERSION%/$version}"
-}
-
 # --- .info parsing --------------------------------------------------
 
 # Single-line KEY="value" only; continuation lines of multi-line
@@ -267,7 +262,7 @@ generate_package() {
     fi
 
     local url homepage requires maintainer email
-    url="$(subst_version "$DOWNLOAD_URL" "$version")"
+    url="${DOWNLOAD_URL//%VERSION%/$version}"
     homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
     requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
     maintainer="$(info_get "$src_pkg_dir/${PRGNAM}.info" MAINTAINER)"
