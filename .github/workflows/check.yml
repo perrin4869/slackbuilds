@@ -91,6 +91,7 @@ jobs:
           # which fails for sources not on SBo's signed mirror.
           docker run --rm \
             -v "$PWD/upstream-tree:/var/lib/sbopkg/local/local" \
+            -w /var/lib/sbopkg/local/local \
             -v "$PWD/scripts/check-build.sh:/check-build.sh:ro" \
             -v sbo-cache:/var/cache/sbopkg \
             -v "$PWD/out:/output" \
