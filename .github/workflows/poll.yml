@@ -46,7 +46,6 @@ jobs:
           if [ "$POLL" = 1 ]; then
             latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
           else
-            [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
             case "$SOURCE" in
               https://github.com/*)
                 latest="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;

@@ -37,6 +37,8 @@ load_package_conf() {
     if [ "$POLL" = 1 ]; then
         [ -n "$NVCHECKER_URL" ] || die "$conf: POLL=1 but NVCHECKER_URL not set"
         [ -n "$NVCHECKER_REGEX" ] || die "$conf: POLL=1 but NVCHECKER_REGEX not set"
+    else
+        [ -n "$TAG_REGEX" ] || die "$conf: TAG_REGEX not set"
     fi
 }
 
