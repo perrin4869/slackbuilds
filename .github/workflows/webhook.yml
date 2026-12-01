@@ -62,7 +62,7 @@ jobs:
           # The loop stopped on the match, so its conf is still loaded.
           [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
           [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
-          result="$(check_result "$(extract_version "$VERSION" "$TAG_REGEX" || true)")"
+          result="$(check_result "$(extract_version "$VERSION" "$TAG_REGEX")")"
           echo "result=$result" >> "$GITHUB_OUTPUT"
 
       - name: Report

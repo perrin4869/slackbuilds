@@ -70,26 +70,10 @@ upstream_version() {
 
 # --- version resolution ---------------------------------------------
 
-# Highest tag of a github/gitea repo matching $regex, normalized to its
-# capture group. TAG_REGEX is needed because neither "latest release" nor
-# "newest tag" is reliable across the repos tracked here.
-resolve_scm_version() {
-    local kind="$1" repo="$2" regex="$3" host="${4:-}" raw
-    raw="$("$SCRIPT_DIR/nvchecker-version.sh" scm "$kind" "$repo" "$regex" "$host")"
-    [ -z "$raw" ] || extract_version "$raw" "$regex"
-}
-
-# Highest version nvchecker's regex source finds on <url> (hosts with no API).
-# Usage: resolve_regex_version <url> <regex>
-resolve_regex_version() {
-    local url="$1" regex="$2"
-    "$SCRIPT_DIR/nvchecker-version.sh" regex "$url" "$regex"
-}
-
 # Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match.
 extract_version() {
     local tag="$1" regex="$2"
-    printf '%s' "$tag" | grep -E "$regex" | sed -E "s/$regex/\\1/"
+    printf '%s' "$tag" | grep -E "$regex" | sed -E "s/$regex/\\1/" || true
 }
 
 # --- detection --------------------------------------------------------

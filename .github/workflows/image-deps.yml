@@ -33,7 +33,8 @@ jobs:
           current="$(sed -n 's/^ARG SBOPKG_VERSION="\(.*\)"$/\1/p' Dockerfile)"
           [ -n "$current" ] || die "couldn't find ARG SBOPKG_VERSION=\"...\" in Dockerfile"
 
-          latest="$(resolve_scm_version github sbopkg/sbopkg '^([0-9]+\.[0-9]+\.[0-9]+)$')"
+          raw="$(scripts/nvchecker-version.sh scm github sbopkg/sbopkg '^([0-9]+\.[0-9]+\.[0-9]+)$')"
+          latest="$(extract_version "$raw" '^([0-9]+\.[0-9]+\.[0-9]+)$')"
           if [ -z "$latest" ] || ! version_gt "$latest" "$current"; then
             echo "up to date: $current"
             exit 0

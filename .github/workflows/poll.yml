@@ -44,14 +44,16 @@ jobs:
           [ -f "$conf" ] || die "no such package: $PACKAGE"
           load_package_conf "$conf"
           if [ "$POLL" = 1 ]; then
-            latest="$(resolve_regex_version "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+            latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
           else
             [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
             case "$SOURCE" in
               https://github.com/*)
-                latest="$(resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX" || true)" ;;
+                raw="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")"
+                latest="$(extract_version "$raw" "$TAG_REGEX")" ;;
               https://codeberg.org/*)
-                latest="$(resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org || true)" ;;
+                raw="$(scripts/nvchecker-version.sh scm gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)"
+                latest="$(extract_version "$raw" "$TAG_REGEX")" ;;
               *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
             esac
           fi
@@ -74,7 +76,7 @@ jobs:
             grep -q '^POLL=1$' "$conf" || continue
             line="$(
               load_package_conf "$conf"
-              latest="$(resolve_regex_version "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+              latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               check_result "$latest"
             )" || line="UNRESOLVED $(basename "$conf" .conf) (check failed - see log)"
             result+="$line"$'\n'
