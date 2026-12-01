@@ -6,6 +6,7 @@
 
 set -euo pipefail
 
+# shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
 prgnam="${1:?usage: $0 <prgnam> <version>}"
