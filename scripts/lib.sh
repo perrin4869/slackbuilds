@@ -118,16 +118,6 @@ resolve_known_tag() {
 
 # --- detection --------------------------------------------------------
 
-# VERSION on this package's open update PR, or nothing if there is none.
-pending_version() {
-    local repo branch="update/${PRGNAM}" open
-    repo="${GITHUB_REPOSITORY:-$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner)}"
-    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
-    [ "$open" -gt 0 ] || return 0
-    { gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
-        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION
-}
-
 # Given a loaded conf and a candidate version (empty = unresolved), print
 # one status line:
 #   NEEDS_UPDATE <prgnam> <category> <version>
@@ -135,7 +125,7 @@ pending_version() {
 #   UP_TO_DATE <prgnam> <version>
 #   UNRESOLVED <prgnam>
 check_result() {
-    local latest="$1" tracked upstream pending
+    local latest="$1" tracked upstream pending repo branch open
     tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
 
     if [ "$FROZEN" = 1 ]; then
@@ -163,7 +153,16 @@ check_result() {
         return
     fi
 
-    pending="$(pending_version)"
+    # VERSION on this package's open update PR, or nothing if there is none.
+    repo="${GITHUB_REPOSITORY:-$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner)}"
+    branch="update/${PRGNAM}"
+    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
+    if [ "$open" -gt 0 ]; then
+        pending="$({ gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
+            -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION)"
+    else
+        pending=""
+    fi
     if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
         log "info: $PRGNAM: open PR already has $pending"
         echo "UP_TO_DATE $PRGNAM $upstream (PR open for $pending)"
