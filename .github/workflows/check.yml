@@ -103,6 +103,24 @@ jobs:
             "$IMAGE" \
             bash -l /check-build.sh 2>&1 | tee build-log.txt
 
+      # Catches a build of the image's SBo copy instead of this PR's files
+      # (the -e REPO_* flags above): that would be upstream's version.
+      - name: Check the built version matches the PR
+        env:
+          CATEGORY: ${{ matrix.package.category }}
+          PRGNAM: ${{ matrix.package.prgnam }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+          shopt -s nullglob
+
+          expected="$(info_get "sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+          pkgs=(out/*.tgz)
+          [ "${#pkgs[@]}" -eq 1 ] || die "expected one package in out/, found: ${pkgs[*]:-none}"
+
+          name="${pkgs[0]##*/}"
+          [[ "$name" == "${PRGNAM}-${expected}-"* ]] || die "built $name, expected ${PRGNAM}-${expected}-*"
+
       - name: Upload build log + package
         if: always()
         uses: actions/upload-artifact@v7
