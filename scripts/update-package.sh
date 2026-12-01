@@ -31,7 +31,7 @@ fi
 # Generate aside so a failure leaves the tracked copy alone.
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
-generate_package "$prgnam" "$version" "$upstream_dir" "$tmp_dir"
+"$SCRIPT_DIR/generate-package.sh" "$prgnam" "$version" "$upstream_dir" "$tmp_dir"
 
 out_dir="$SBO_DIR/${CATEGORY}/${PRGNAM}"
 mkdir -p "$out_dir"

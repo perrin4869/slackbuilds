@@ -101,7 +101,7 @@ jobs:
           gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
           fresh_dir="$workdir/fresh"
-          generate_package "$prgnam" "$version" "$workdir/upstream" "$fresh_dir"
+          scripts/generate-package.sh "$prgnam" "$version" "$workdir/upstream" "$fresh_dir"
 
           drifted=false
           for f in "${PRGNAM}.info" "${PRGNAM}.SlackBuild"; do

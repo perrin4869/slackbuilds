@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared helpers, sourced by workflow steps and scripts/update-package.sh.
+# Shared helpers, sourced by the workflow steps and the other scripts here.
 # "Upstream" always means SlackBuildsOrg/slackbuilds@master, fetched fresh.
 
 set -euo pipefail
@@ -225,98 +225,7 @@ results_matrix() {
         | {prgnam: .[1], category: .[2], version: .[3]}]'
 }
 
-# --- package generation ---------------------------------------------------
-
-# Write <prgnam>.info and <prgnam>.SlackBuild for <version> into <out_dir>,
-# derived from <upstream_checkout_dir> (a SlackBuildsOrg/slackbuilds
-# checkout), never from this repo's copy.
-#
-# Usage: generate_package <prgnam> <version> <upstream_checkout_dir> <out_dir>
-generate_package() {
-    local prgnam="${1:?prgnam required}" version="${2:?version required}" \
-        upstream_dir="${3:?upstream checkout dir required}" out_dir="${4:?output dir required}"
-
-    local conf="$PACKAGES_DIR/${prgnam}.conf"
-    [ -f "$conf" ] || die "no such package config: $conf"
-    load_package_conf "$conf"
-    [ "$prgnam" = "$PRGNAM" ] || die "$conf declares PRGNAM=$PRGNAM"
-
-    local src_pkg_dir="${upstream_dir}/${CATEGORY}/${PRGNAM}"
-    [ -f "$src_pkg_dir/${PRGNAM}.info" ] || die "missing ${PRGNAM}.info in $src_pkg_dir"
-    [ -f "$src_pkg_dir/${PRGNAM}.SlackBuild" ] || die "missing ${PRGNAM}.SlackBuild in $src_pkg_dir"
-
-    mkdir -p "$out_dir"
-    local workdir
-    workdir="$(mktemp -d)"
-    # shellcheck disable=SC2064
-    trap "rm -rf '$workdir'" RETURN
-
-    # Upstream's SlackBuild verbatim apart from VERSION and BUILD.
-    sed -E \
-        -e "s/^(VERSION=\\\$\\{VERSION:-)[^}]*(\\})/\\1${version}\\2/" \
-        -e 's/^(BUILD=\$\{BUILD:-)[^}]*(\})/\11\2/' \
-        "$src_pkg_dir/${PRGNAM}.SlackBuild" > "$out_dir/${PRGNAM}.SlackBuild"
-
-    if ! grep -qF "VERSION=\${VERSION:-${version}}" "$out_dir/${PRGNAM}.SlackBuild"; then
-        die "$PRGNAM: couldn't rewrite the VERSION=\${VERSION:-...} line in ${PRGNAM}.SlackBuild"
-    fi
-
-    local url homepage requires maintainer email
-    url="${DOWNLOAD_URL//%VERSION%/$version}"
-    homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
-    requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
-    maintainer="$(info_get "$src_pkg_dir/${PRGNAM}.info" MAINTAINER)"
-    email="$(info_get "$src_pkg_dir/${PRGNAM}.info" EMAIL)"
-
-    case "$STRATEGY" in
-        tarball)
-            local md5 download_lines
-            log "downloading $url"
-            wget -q -O "$workdir/source-archive" "$url" || die "$PRGNAM: failed to download $url"
-            md5="$(md5sum "$workdir/source-archive" | cut -d' ' -f1)"
-
-            if [ "$X86_64_ONLY" = 1 ]; then
-                download_lines="DOWNLOAD=\"UNSUPPORTED\"
-MD5SUM=\"\"
-DOWNLOAD_x86_64=\"$url\"
-MD5SUM_x86_64=\"$md5\""
-            else
-                download_lines="DOWNLOAD=\"$url\"
-MD5SUM=\"$md5\"
-DOWNLOAD_x86_64=\"\"
-MD5SUM_x86_64=\"\""
-            fi
-
-            cat > "$out_dir/${PRGNAM}.info" << EOF
-PRGNAM="$PRGNAM"
-VERSION="$version"
-HOMEPAGE="$homepage"
-$download_lines
-REQUIRES="$requires"
-MAINTAINER="$maintainer"
-EMAIL="$email"
-EOF
-            ;;
-
-        rust)
-            (
-                cd "$workdir"
-                PRGNAM="$PRGNAM" VERSION="$version" HOMEPAGE="$homepage" REQUIRES="$requires" \
-                    MAINTAINER="$maintainer" EMAIL="$email" \
-                    URL="$url" X86_64_ONLY="$X86_64_ONLY" \
-                    bash "$SCRIPT_DIR/rust-info.sh"
-            )
-            [ -f "$workdir/${PRGNAM}.info" ] || die "$PRGNAM: rust-info.sh did not produce ${PRGNAM}.info"
-            cp "$workdir/${PRGNAM}.info" "$out_dir/${PRGNAM}.info"
-            ;;
-
-        *)
-            die "$PRGNAM: unknown STRATEGY=$STRATEGY"
-            ;;
-    esac
-
-    log "generated $out_dir/${PRGNAM}.info and $out_dir/${PRGNAM}.SlackBuild"
-}
+# --- PR body --------------------------------------------------------------
 
 # Usage: render_pr_body <prgnam> <version> <fork>
 # <fork> is the owner/repo the submission branch is pushed to.
