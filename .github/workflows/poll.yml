@@ -45,27 +45,35 @@ jobs:
           source scripts/lib.sh
 
           if [ -n "$DISPATCH_PACKAGE" ]; then
-            packages="$DISPATCH_PACKAGE"
+            confs=("packages/${DISPATCH_PACKAGE}.conf")
+            [ -f "${confs[0]}" ] || die "no such package: $DISPATCH_PACKAGE"
           else
-            # || true: grep -l exits 1 when no package has POLL=1, which would
-            # otherwise fail the step under set -e - and -r keeps xargs from
-            # running basename with no input.
-            packages="$(grep -l '^POLL=1$' packages/*.conf | xargs -r -n1 basename | sed 's/\.conf$//' || true)"
+            mapfile -t confs < <(grep -l '^POLL=1$' packages/*.conf || true)
           fi
 
           # The subshell and || keep a die() in one package (a bad conf) from
           # ending the loop.
           result=""
-          for prgnam in $packages; do
-            conf="packages/$prgnam.conf"
-            if [ ! -f "$conf" ]; then
-              result+="UNRESOLVED $prgnam (no such package config: $conf)"$'\n'
-              continue
-            fi
+          for conf in "${confs[@]}"; do
             line="$(
               load_package_conf "$conf"
-              check_result "$(resolve_latest || true)"
-            )" || line="UNRESOLVED $prgnam (check failed - see log)"
+              if [ "$POLL" = 1 ]; then
+                [ -n "$NVCHECKER_URL" ] || die "$PRGNAM: POLL=1 but NVCHECKER_URL not set"
+                [ -n "$NVCHECKER_REGEX" ] || die "$PRGNAM: POLL=1 but NVCHECKER_REGEX not set"
+                latest="$(printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" \
+                  "$NVCHECKER_URL" "$NVCHECKER_REGEX" | nvchecker_version)"
+              else
+                [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
+                case "$SOURCE" in
+                  https://github.com/*)
+                    latest="$(resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;
+                  https://codeberg.org/*)
+                    latest="$(resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)" ;;
+                  *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
+                esac
+              fi
+              check_result "$latest"
+            )" || line="UNRESOLVED $(basename "$conf" .conf) (check failed - see log)"
             result+="$line"$'\n'
           done
 

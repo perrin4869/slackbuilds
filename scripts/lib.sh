@@ -56,17 +56,12 @@ version_gt() {
 
 # --- upstream fetch -------------------------------------------------
 
-# Empty output if the file doesn't exist upstream.
-fetch_upstream_file() {
-    local path="$1" ref="${2:-$UPSTREAM_REF}"
-    gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${path}?ref=${ref}" \
-        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true
-}
-
+# VERSION of a package upstream, or nothing if it isn't there.
 # Usage: upstream_version <category> <prgnam> [ref]
 upstream_version() {
     local category="$1" prgnam="$2" ref="${3:-$UPSTREAM_REF}"
-    fetch_upstream_file "${category}/${prgnam}/${prgnam}.info" "$ref" | info_get /dev/stdin VERSION
+    { gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${ref}" \
+        -H 'Accept: application/vnd.github.raw' 2> /dev/null || true; } | info_get /dev/stdin VERSION
 }
 
 # --- version resolution ---------------------------------------------
@@ -108,31 +103,6 @@ resolve_scm_version() {
 resolve_known_tag() {
     local tag="$1" regex="$2"
     printf '%s' "$tag" | grep -E "$regex" | sed -E "s/$regex/\\1/"
-}
-
-# POLL=1 uses nvchecker's regex source on NVCHECKER_URL (hosts with no
-# API); otherwise SOURCE's host picks the nvchecker source.
-resolve_latest() {
-    if [ "$POLL" = 1 ]; then
-        [ -n "$NVCHECKER_URL" ] || die "$PRGNAM: POLL=1 but NVCHECKER_URL not set"
-        [ -n "$NVCHECKER_REGEX" ] || die "$PRGNAM: POLL=1 but NVCHECKER_REGEX not set"
-        printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" \
-            "$NVCHECKER_URL" "$NVCHECKER_REGEX" | nvchecker_version
-        return
-    fi
-
-    [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
-    case "$SOURCE" in
-        https://github.com/*)
-            resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX"
-            ;;
-        https://codeberg.org/*)
-            resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org
-            ;;
-        *)
-            die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)"
-            ;;
-    esac
 }
 
 # --- detection --------------------------------------------------------
