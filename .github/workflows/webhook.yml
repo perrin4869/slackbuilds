@@ -4,18 +4,10 @@ name: Release webhook
 on:
   repository_dispatch:
     types: [upstream-release]
-  workflow_dispatch:
-    inputs:
-      package:
-        description: 'Package to check (PRGNAM) - simulates a webhook firing for it'
-        required: true
-      version:
-        description: "Version to check - simulates the webhook payload's version field"
-        required: true
 
 # Per project: a single group would cancel pending runs for other projects.
 concurrency:
-  group: webhook-${{ github.event.client_payload.project || github.event.inputs.package }}
+  group: webhook-${{ github.event.client_payload.project }}
   cancel-in-progress: false
 
 permissions:
@@ -31,28 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check dispatched version
-        id: dispatch
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          PACKAGE: ${{ github.event.inputs.package }}
-          VERSION: ${{ github.event.inputs.version }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          source scripts/lib.sh
-
-          conf="packages/${PACKAGE}.conf"
-          [ -f "$conf" ] || die "no such package: $PACKAGE"
-          load_package_conf "$conf"
-          [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
-          [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
-          result="$(check_result "$(resolve_known_tag "$VERSION" "$TAG_REGEX" || true)")"
-          echo "result=$result" >> "$GITHUB_OUTPUT"
-
       - name: Check webhook version
         id: webhook
-        if: github.event_name == 'repository_dispatch'
         env:
           # Untrusted input: keep in env, see the Security section in README.
           PROVIDER: ${{ github.event.client_payload.provider }}
@@ -98,7 +70,7 @@ jobs:
         uses: ./.github/actions/report
         with:
           title: Release webhook
-          result: ${{ steps.dispatch.outputs.result || steps.webhook.outputs.result }}
+          result: ${{ steps.webhook.outputs.result }}
 
   open-update-prs:
     needs: webhook

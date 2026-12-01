@@ -56,9 +56,7 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 - `webhook.yml` handles `repository_dispatch: upstream-release` events from a
   [newreleases.io](https://newreleases.io/) webhook. The package is the one
   whose `SOURCE` is the payload's `project` on its `provider` (`github` or
-  `codeberg`), and the payload's `version` is the candidate version. Run by
-  hand with `workflow_dispatch`, it takes a package name and a version
-  directly.
+  `codeberg`), and the payload's `version` is the candidate version.
 - `poll.yml` checks `POLL=1` packages weekly with
   [nvchecker](https://github.com/lilydjwg/nvchecker), or any single package
   by hand.
