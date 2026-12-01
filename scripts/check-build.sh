@@ -1,16 +1,17 @@
 #!/bin/bash
 # Lint, build and lint-check one package inside the check image. check.yml
 # mounts this file, the upstream tree at /var/lib/sbopkg/local/local (also the
-# working directory) and an /output directory, and sets CATEGORY and PRGNAM.
+# working directory) and an /output directory, and sets CATEGORY, PRGNAM and
+# REPO_NAME/REPO_BRANCH=local so sbopkg builds from that tree.
 #
 # Run it as a login shell (bash -l) so /etc/profile.d is applied; the
 # google-go-lang image needs its go.sh.
 
 set -euo pipefail
 
-# Build from the mounted tree (the "local" repo slot, see check.yml).
-# sbopkg.conf only sets these as defaults, so exporting them wins.
-export REPO_NAME=local REPO_BRANCH=local
+# Unset, sbopkg would build upstream's copy from the image's SBo mirror
+# instead of the mounted tree, and pass.
+: "${REPO_NAME:?set by check.yml}" "${REPO_BRANCH:?set by check.yml}"
 
 sbolint "${CATEGORY}/${PRGNAM}"
 sqg -p "${PRGNAM}"
