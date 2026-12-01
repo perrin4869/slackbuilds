@@ -49,11 +49,9 @@ jobs:
             [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
             case "$SOURCE" in
               https://github.com/*)
-                raw="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")"
-                latest="$(extract_version "$raw" "$TAG_REGEX")" ;;
+                latest="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;
               https://codeberg.org/*)
-                raw="$(scripts/nvchecker-version.sh scm gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)"
-                latest="$(extract_version "$raw" "$TAG_REGEX")" ;;
+                latest="$(scripts/nvchecker-version.sh scm gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)" ;;
               *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
             esac
           fi

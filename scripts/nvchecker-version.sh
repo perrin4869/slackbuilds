@@ -5,14 +5,13 @@
 #        scripts/nvchecker-version.sh regex <url> <regex>
 #
 # scm is github or gitea; host is only needed for gitea (codeberg.org).
-# The github token, if any, is read from GH_TOKEN.
+# nvchecker's include_regex only filters whole tags, so scm also extracts
+# capture group 1 of the matched tag. The github token, if any, is read from
+# GH_TOKEN.
 
 set -euo pipefail
 
-die() {
-    printf 'error: %s\n' "$*" >&2
-    exit 1
-}
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
 mode="${1:?usage: $0 scm <kind> <repo> <regex> [host] | regex <url> <regex>}"
 workdir="$(mktemp -d)"
@@ -59,5 +58,11 @@ EOF
 esac
 
 echo '{}' > "$workdir/old.json"
-nvchecker -l warning -c "$config" >&2 || printf 'warn: nvchecker failed\n' >&2
-jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true
+nvchecker -l warning -c "$config" >&2 || log "warn: nvchecker failed"
+raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true)"
+
+if [ "$mode" = scm ]; then
+    extract_version "$raw" "$regex"
+else
+    printf '%s\n' "$raw"
+fi
