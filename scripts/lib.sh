@@ -100,7 +100,7 @@ resolve_scm_version() {
             [ "$kind" != github ] || [ -z "${GH_TOKEN:-}" ] || echo "token = \"$GH_TOKEN\""
         } | nvchecker_version
     )"
-    [ -z "$raw" ] || resolve_known_tag "$raw" "$regex"
+    [ -z "$raw" ] || extract_version "$raw" "$regex"
 }
 
 # Highest version nvchecker's regex source finds on <url> (hosts with no API).
@@ -110,8 +110,8 @@ resolve_regex_version() {
     printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" "$url" "$regex" | nvchecker_version
 }
 
-# Version out of a known tag via TAG_REGEX; nothing if it doesn't match.
-resolve_known_tag() {
+# Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match.
+extract_version() {
     local tag="$1" regex="$2"
     printf '%s' "$tag" | grep -E "$regex" | sed -E "s/$regex/\\1/"
 }
