@@ -26,6 +26,8 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   at merge time and notes it on the upstream PR if the result differs.
 - `packages/<prgnam>.conf` - how to detect and regenerate each package.
 - `scripts/lib.sh` - shared functions for the workflows.
+- `scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host] | regex <url> <regex>` -
+  runs nvchecker for one source and prints the version it resolves.
 - `scripts/generate-package.sh <prgnam> <version> <upstream-checkout> <out-dir>` -
   writes the updated `.info` and `.SlackBuild` for one package.
 - `scripts/rust-info.sh` - crate list generator for Rust packages.

@@ -1,0 +1,63 @@
+#!/bin/bash
+# Run nvchecker for one source and print the version it resolves.
+#
+# Usage: scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host]
+#        scripts/nvchecker-version.sh regex <url> <regex>
+#
+# scm is github or gitea; host is only needed for gitea (codeberg.org).
+# The github token, if any, is read from GH_TOKEN.
+
+set -euo pipefail
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+mode="${1:?usage: $0 scm <kind> <repo> <regex> [host] | regex <url> <regex>}"
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+config="$workdir/config.toml"
+
+case "$mode" in
+    regex)
+        url="${2:?url}" regex="${3:?regex}"
+        cat > "$config" << EOF
+[__config__]
+oldver = "$workdir/old.json"
+newver = "$workdir/new.json"
+
+[pkg]
+source = "regex"
+url = '''$url'''
+regex = '''$regex'''
+EOF
+        ;;
+    scm)
+        kind="${2:?kind}" repo="${3:?repo}" regex="${4:?regex}" host="${5:-}"
+        case "$kind" in
+            github | gitea) ;;
+            *) die "unknown kind: $kind" ;;
+        esac
+        cat > "$config" << EOF
+[__config__]
+oldver = "$workdir/old.json"
+newver = "$workdir/new.json"
+
+[pkg]
+source = "$kind"
+$kind = '''$repo'''
+use_max_tag = true
+include_regex = '''$regex'''
+EOF
+        [ -z "$host" ] || printf 'host = "%s"\n' "$host" >> "$config"
+        [ "$kind" != github ] || [ -z "${GH_TOKEN:-}" ] || printf 'token = "%s"\n' "$GH_TOKEN" >> "$config"
+        ;;
+    *)
+        die "unknown mode: $mode"
+        ;;
+esac
+
+echo '{}' > "$workdir/old.json"
+nvchecker -l warning -c "$config" >&2 || printf 'warn: nvchecker failed\n' >&2
+jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true

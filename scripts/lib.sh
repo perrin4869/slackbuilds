@@ -70,36 +70,12 @@ upstream_version() {
 
 # --- version resolution ---------------------------------------------
 
-# Run nvchecker on one [pkg] entry (TOML body on stdin), print the version.
-nvchecker_version() {
-    local workdir
-    workdir="$(mktemp -d)"
-    {
-        printf '[__config__]\noldver = "%s/old.json"\nnewver = "%s/new.json"\n\n[pkg]\n' \
-            "$workdir" "$workdir"
-        cat
-    } > "$workdir/config.toml"
-    echo '{}' > "$workdir/old.json"
-    nvchecker -l warning -c "$workdir/config.toml" >&2 || log "warn: nvchecker failed"
-    jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true
-    rm -rf "$workdir"
-}
-
 # Highest tag of a github/gitea repo matching $regex, normalized to its
 # capture group. TAG_REGEX is needed because neither "latest release" nor
 # "newest tag" is reliable across the repos tracked here.
 resolve_scm_version() {
     local kind="$1" repo="$2" regex="$3" host="${4:-}" raw
-    raw="$(
-        {
-            echo "source = \"$kind\""
-            echo "$kind = '''$repo'''"
-            echo 'use_max_tag = true'
-            echo "include_regex = '''$regex'''"
-            [ -z "$host" ] || echo "host = \"$host\""
-            [ "$kind" != github ] || [ -z "${GH_TOKEN:-}" ] || echo "token = \"$GH_TOKEN\""
-        } | nvchecker_version
-    )"
+    raw="$("$SCRIPT_DIR/nvchecker-version.sh" scm "$kind" "$repo" "$regex" "$host")"
     [ -z "$raw" ] || extract_version "$raw" "$regex"
 }
 
@@ -107,7 +83,7 @@ resolve_scm_version() {
 # Usage: resolve_regex_version <url> <regex>
 resolve_regex_version() {
     local url="$1" regex="$2"
-    printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" "$url" "$regex" | nvchecker_version
+    "$SCRIPT_DIR/nvchecker-version.sh" regex "$url" "$regex"
 }
 
 # Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match.
