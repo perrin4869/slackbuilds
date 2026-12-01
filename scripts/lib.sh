@@ -192,24 +192,6 @@ check_result() {
     echo "NEEDS_UPDATE $PRGNAM $CATEGORY $latest"
 }
 
-# poll.yml: resolve the latest version by scanning.
-check_one() {
-    local conf="$1" latest
-    load_package_conf "$conf"
-    latest="$(resolve_latest || true)"
-    check_result "$latest"
-}
-
-# webhook.yml: the version comes from the webhook payload.
-check_known() {
-    local conf="$1" known_version="$2" latest
-    load_package_conf "$conf"
-    [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
-    [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
-    latest="$(resolve_known_tag "$known_version" "$TAG_REGEX" || true)"
-    check_result "$latest"
-}
-
 # Markdown table of status lines (stdin) for $GITHUB_STEP_SUMMARY.
 results_summary() {
     local title="$1" status prgnam rest

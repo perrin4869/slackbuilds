@@ -44,7 +44,10 @@ jobs:
 
           conf="packages/${PACKAGE}.conf"
           [ -f "$conf" ] || die "no such package: $PACKAGE"
-          result="$(check_known "$conf" "$VERSION")"
+          load_package_conf "$conf"
+          [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
+          [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
+          result="$(check_result "$(resolve_known_tag "$VERSION" "$TAG_REGEX" || true)")"
           echo "result=$result" >> "$GITHUB_OUTPUT"
 
       - name: Check webhook version
@@ -69,22 +72,25 @@ jobs:
             *) host= ;;
           esac
 
-          package=""
+          matched=false
           for conf in packages/*.conf; do
             load_package_conf "$conf"
             if [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ]; then
-              package="$PRGNAM"
+              matched=true
               break
             fi
           done
 
-          if [ -z "$package" ]; then
+          if [ "$matched" = false ]; then
             log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
             echo "result=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          result="$(check_known "packages/${package}.conf" "$VERSION")"
+          # The loop stopped on the match, so its conf is still loaded.
+          [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
+          [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
+          result="$(check_result "$(resolve_known_tag "$VERSION" "$TAG_REGEX" || true)")"
           echo "result=$result" >> "$GITHUB_OUTPUT"
 
       - name: Report

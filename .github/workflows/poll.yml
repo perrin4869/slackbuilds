@@ -53,7 +53,8 @@ jobs:
             packages="$(grep -l '^POLL=1$' packages/*.conf | xargs -r -n1 basename | sed 's/\.conf$//' || true)"
           fi
 
-          # || per package: check_one can die(), which would otherwise end the loop.
+          # The subshell and || keep a die() in one package (a bad conf) from
+          # ending the loop.
           result=""
           for prgnam in $packages; do
             conf="packages/$prgnam.conf"
@@ -61,7 +62,10 @@ jobs:
               result+="UNRESOLVED $prgnam (no such package config: $conf)"$'\n'
               continue
             fi
-            line="$(check_one "$conf")" || line="UNRESOLVED $prgnam (check failed - see log)"
+            line="$(
+              load_package_conf "$conf"
+              check_result "$(resolve_latest || true)"
+            )" || line="UNRESOLVED $prgnam (check failed - see log)"
             result+="$line"$'\n'
           done
 
