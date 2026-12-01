@@ -10,6 +10,7 @@ UPSTREAM_REF="master"
 
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+# shellcheck disable=SC2034 # read by the scripts that source this file
 PACKAGES_DIR="$REPO_ROOT/packages"
 SBO_DIR="$REPO_ROOT/sbo"
 
@@ -223,26 +224,4 @@ results_summary() {
 results_matrix() {
     jq -R -s -c '[splits("\n") | split(" ") | select(.[0] == "NEEDS_UPDATE")
         | {prgnam: .[1], category: .[2], version: .[3]}]'
-}
-
-# --- PR body --------------------------------------------------------------
-
-# Usage: render_pr_body <prgnam> <version> <fork>
-# <fork> is the owner/repo the submission branch is pushed to.
-render_pr_body() {
-    local prgnam="${1:?prgnam required}" version="${2:?version required}" \
-        fork="${3:?fork required}"
-    load_package_conf "$PACKAGES_DIR/${prgnam}.conf"
-    [ "$prgnam" = "$PRGNAM" ] || die "$PACKAGES_DIR/${prgnam}.conf declares PRGNAM=$PRGNAM"
-
-    cat << EOF
-Detected upstream update: **${CATEGORY}/${PRGNAM} → ${version}**.
-
-Merging submits **Files changed** to
-[SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
-from \`${fork}:${PRGNAM}/${version}\`, as
-\`${CATEGORY}/${PRGNAM}: Updated for version ${version}\`.
-\`submit.yml\` regenerates against a fresh upstream clone at merge time,
-and notes it on the upstream PR if the result differs.
-EOF
 }
