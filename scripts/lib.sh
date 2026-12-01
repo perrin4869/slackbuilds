@@ -34,6 +34,10 @@ load_package_conf() {
     [ -n "$PRGNAM" ] || die "$conf: PRGNAM not set"
     [ -n "$CATEGORY" ] || die "$conf: CATEGORY not set"
     [ -n "$SOURCE" ] || die "$conf: SOURCE not set"
+    if [ "$POLL" = 1 ]; then
+        [ -n "$NVCHECKER_URL" ] || die "$conf: POLL=1 but NVCHECKER_URL not set"
+        [ -n "$NVCHECKER_REGEX" ] || die "$conf: POLL=1 but NVCHECKER_REGEX not set"
+    fi
 }
 
 check_image() {
@@ -97,6 +101,13 @@ resolve_scm_version() {
         } | nvchecker_version
     )"
     [ -z "$raw" ] || resolve_known_tag "$raw" "$regex"
+}
+
+# Highest version nvchecker's regex source finds on <url> (hosts with no API).
+# Usage: resolve_regex_version <url> <regex>
+resolve_regex_version() {
+    local url="$1" regex="$2"
+    printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" "$url" "$regex" | nvchecker_version
 }
 
 # Version out of a known tag via TAG_REGEX; nothing if it doesn't match.

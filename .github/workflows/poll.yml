@@ -24,7 +24,7 @@ jobs:
     name: Poll for updates
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.detect.outputs.matrix }}
+      matrix: ${{ steps.dispatch.outputs.matrix || steps.poll.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
@@ -35,43 +35,52 @@ jobs:
       - name: Install nvchecker
         run: python -m pip install nvchecker
 
-      - name: Detect
-        id: detect
+      - name: Check dispatched package
+        id: dispatch
+        if: github.event.inputs.package != ''
         env:
-          DISPATCH_PACKAGE: ${{ github.event.inputs.package }}
+          PACKAGE: ${{ github.event.inputs.package }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
 
-          if [ -n "$DISPATCH_PACKAGE" ]; then
-            confs=("packages/${DISPATCH_PACKAGE}.conf")
-            [ -f "${confs[0]}" ] || die "no such package: $DISPATCH_PACKAGE"
+          conf="packages/${PACKAGE}.conf"
+          [ -f "$conf" ] || die "no such package: $PACKAGE"
+          load_package_conf "$conf"
+          if [ "$POLL" = 1 ]; then
+            latest="$(resolve_regex_version "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
           else
-            mapfile -t confs < <(grep -l '^POLL=1$' packages/*.conf || true)
+            [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
+            case "$SOURCE" in
+              https://github.com/*)
+                latest="$(resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX" || true)" ;;
+              https://codeberg.org/*)
+                latest="$(resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org || true)" ;;
+              *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
+            esac
           fi
 
-          # The subshell and || keep a die() in one package (a bad conf) from
-          # ending the loop.
+          result="$(check_result "$latest")"
+          printf '%s\n' "$result" | results_summary 'Poll results' >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(printf '%s\n' "$result" | results_matrix)" >> "$GITHUB_OUTPUT"
+
+      - name: Poll every POLL=1 package
+        id: poll
+        if: github.event.inputs.package == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          # The subshell and || keep one bad conf from ending the loop.
           result=""
-          for conf in "${confs[@]}"; do
+          for conf in packages/*.conf; do
+            grep -q '^POLL=1$' "$conf" || continue
             line="$(
               load_package_conf "$conf"
-              if [ "$POLL" = 1 ]; then
-                [ -n "$NVCHECKER_URL" ] || die "$PRGNAM: POLL=1 but NVCHECKER_URL not set"
-                [ -n "$NVCHECKER_REGEX" ] || die "$PRGNAM: POLL=1 but NVCHECKER_REGEX not set"
-                latest="$(printf "source = \"regex\"\nurl = '''%s'''\nregex = '''%s'''\n" \
-                  "$NVCHECKER_URL" "$NVCHECKER_REGEX" | nvchecker_version)"
-              else
-                [ -n "$TAG_REGEX" ] || die "$PRGNAM: TAG_REGEX not set"
-                case "$SOURCE" in
-                  https://github.com/*)
-                    latest="$(resolve_scm_version github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;
-                  https://codeberg.org/*)
-                    latest="$(resolve_scm_version gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)" ;;
-                  *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
-                esac
-              fi
+              latest="$(resolve_regex_version "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               check_result "$latest"
             )" || line="UNRESOLVED $(basename "$conf" .conf) (check failed - see log)"
             result+="$line"$'\n'
