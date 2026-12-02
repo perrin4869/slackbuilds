@@ -56,12 +56,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install hadolint
-        run: |
-          curl -fsSL -o hadolint https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64
-          chmod +x hadolint
-
-      - run: ./hadolint image/Dockerfile*
+      # The action lints one file per invocation. failure-threshold matches
+      # .hadolint.yaml, which the action's default (info) would override.
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: warning
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile.rust-opt
+          config: .hadolint.yaml
+          failure-threshold: warning
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile.google-go-lang
+          config: .hadolint.yaml
+          failure-threshold: warning
 
   dockerfmt:
     name: dockerfmt
@@ -69,9 +80,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Go is preinstalled on the runner.
       - name: Install dockerfmt
-        run: |
-          curl -fsSL -o dockerfmt.tgz https://github.com/reteps/dockerfmt/releases/download/v1.0.0/dockerfmt-v1.0.0-linux-amd64.tar.gz
-          tar xzf dockerfmt.tgz
+        run: go install github.com/reteps/dockerfmt@v1.0.0
 
-      - run: ./dockerfmt -c image/Dockerfile*
+      - name: Check formatting
+        run: |
+          "$(go env GOPATH)/bin/dockerfmt" -c image/Dockerfile*
