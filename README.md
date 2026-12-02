@@ -25,7 +25,7 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   diff that gets submitted. `submit.yml` regenerates against fresh upstream
   at merge time and notes it on the upstream PR if the result differs.
 - `packages/<prgnam>.conf` - how to detect and regenerate each package.
-- `docker/` - the check image: `Dockerfile`, its two toolchain variants,
+- `image/` - the check image: `Dockerfile`, its two toolchain variants,
   the boot entrypoint, and `docker-compose.yml` for a local shell.
 - `scripts/lib.sh` - shared functions for the workflows.
 - `scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host] | regex <url> <regex>` -

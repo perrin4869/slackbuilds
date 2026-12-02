@@ -5,7 +5,7 @@ on:
   pull_request:
     paths:
       - 'scripts/**'
-      - 'docker/**'
+      - 'image/**'
       - '.github/**'
       - '.editorconfig'
       - '.hadolint.yaml'
@@ -25,7 +25,7 @@ jobs:
           shfmt-version: 3.14.1
 
       # Style comes from .editorconfig.
-      - run: shfmt -d scripts/ docker/
+      - run: shfmt -d scripts/ image/
 
   shellcheck:
     name: shellcheck
@@ -36,7 +36,7 @@ jobs:
       # Preinstalled on the runner. Info level is not enforced: it only has
       # upstream's rust-info.sh, plus a not-followed source and a false
       # positive in update-package.sh.
-      - run: shellcheck --severity=warning scripts/*.sh docker/*.sh
+      - run: shellcheck --severity=warning scripts/*.sh image/*.sh
 
   actionlint:
     name: actionlint
@@ -61,7 +61,7 @@ jobs:
           curl -fsSL -o hadolint https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64
           chmod +x hadolint
 
-      - run: ./hadolint docker/Dockerfile*
+      - run: ./hadolint image/Dockerfile*
 
   dockerfmt:
     name: dockerfmt
@@ -74,4 +74,4 @@ jobs:
           curl -fsSL -o dockerfmt.tgz https://github.com/reteps/dockerfmt/releases/download/v1.0.0/dockerfmt-v1.0.0-linux-amd64.tar.gz
           tar xzf dockerfmt.tgz
 
-      - run: ./dockerfmt -c docker/Dockerfile*
+      - run: ./dockerfmt -c image/Dockerfile*

@@ -5,7 +5,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'docker/**'
+      - 'image/**'
   schedule:
     # Picks up Slackware package updates.
     - cron: '5 5 1 * *'
@@ -63,8 +63,8 @@ jobs:
       - name: Build slackbuilds:15.0
         uses: docker/build-push-action@v7
         with:
-          context: docker/
-          file: docker/Dockerfile
+          context: image/
+          file: image/Dockerfile
           load: true
           push: true
           tags: |
@@ -79,8 +79,8 @@ jobs:
       - name: Build + push slackbuilds-google-go-lang:15.0
         uses: docker/build-push-action@v7
         with:
-          context: docker/
-          file: docker/Dockerfile.google-go-lang
+          context: image/
+          file: image/Dockerfile.google-go-lang
           push: true
           tags: |
             ${{ env.IMAGE }}-google-go-lang:15.0
@@ -89,8 +89,8 @@ jobs:
       - name: Build + push slackbuilds-rust-opt:15.0
         uses: docker/build-push-action@v7
         with:
-          context: docker/
-          file: docker/Dockerfile.rust-opt
+          context: image/
+          file: image/Dockerfile.rust-opt
           push: true
           tags: |
             ${{ env.IMAGE }}-rust-opt:15.0
