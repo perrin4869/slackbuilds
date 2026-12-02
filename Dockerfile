@@ -21,7 +21,6 @@ RUN \
 
 RUN sbopkg -r
 RUN sqg -a
-RUN sbopkg -B -i sbo-maintainer-tools
 
 WORKDIR /root
 

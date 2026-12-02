@@ -63,10 +63,10 @@ version_gt() {
 # --- upstream fetch -------------------------------------------------
 
 # VERSION of a package upstream, or nothing if it isn't there.
-# Usage: upstream_version <category> <prgnam> [ref]
+# Usage: upstream_version <category> <prgnam>
 upstream_version() {
-    local category="$1" prgnam="$2" ref="${3:-$UPSTREAM_REF}"
-    gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${ref}" \
+    local category="$1" prgnam="$2"
+    gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
         -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true
 }
 

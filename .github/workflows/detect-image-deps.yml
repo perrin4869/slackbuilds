@@ -53,36 +53,3 @@ jobs:
           body: "sbopkg ${{ steps.bump.outputs.latest }} released (was ${{ steps.bump.outputs.current }}). Merging rebuilds the images."
           branch: image/sbopkg
           add-paths: Dockerfile
-
-  # Not pinned: the image installs whatever SBo has published (the 15.0
-  # branch), so compare against that rather than the project's releases.
-  sbo-maintainer-tools:
-    name: sbo-maintainer-tools
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      actions: write # to dispatch build-images.yml
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Rebuild image if SBo has a newer sbo-maintainer-tools
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE: ghcr.io/${{ github.repository_owner }}/slackbuilds:15.0
-        run: |
-          set -euo pipefail
-          source scripts/lib.sh
-
-          latest="$(upstream_version system sbo-maintainer-tools 15.0)"
-          [ -n "$latest" ] || die "couldn't read system/sbo-maintainer-tools VERSION from SBo"
-
-          docker pull --quiet "$IMAGE"
-          current="$(docker run --rm "$IMAGE" sbolint --version)"
-
-          if ! version_gt "$latest" "$current"; then
-            echo "up to date: $current"
-            exit 0
-          fi
-
-          echo "SBo has sbo-maintainer-tools $latest (image has $current), dispatching rebuild"
-          gh workflow run build-images.yml --ref "$GITHUB_REF_NAME"

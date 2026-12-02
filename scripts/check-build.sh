@@ -11,6 +11,10 @@
 
 set -euo pipefail
 
+# sbolint and sbopkglint come from sbo-maintainer-tools; install the current
+# version from the mounted tree each run, instead of one baked into the image.
+sbopkg -B -e stop -i sbo-maintainer-tools
+
 sbolint "${CATEGORY}/${PRGNAM}"
 sqg -p "${PRGNAM}"
 
