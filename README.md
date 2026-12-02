@@ -104,9 +104,9 @@ changes and monthly. It also builds `slackbuilds-rust-opt` and
 `slackbuilds-google-go-lang`, which preinstall that toolchain for packages
 that set `CHECK_IMAGE`.
 
-`sbo-maintainer-tools` (sbolint/sbopkglint) is not preinstalled: it updates
-often, so `check-build.sh` installs the current version from the mounted tree
-on every check.
+`sbo-maintainer-tools` (sbolint/sbopkglint) is not baked into the image: it
+updates often, so the image entrypoint installs the current version from the
+mounted tree every time a container starts.
 
 `detect-image-deps.yml` runs weekly:
 

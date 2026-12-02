@@ -4,16 +4,13 @@
 #
 # Expects the tree root as the working directory and as sbopkg's active
 # repository (REPO_NAME/REPO_BRANCH, see sbopkg.conf), CATEGORY and PRGNAM
-# set, and an /output directory, where the built package is copied.
+# set, sbo-maintainer-tools installed (the image entrypoint does that), and
+# an /output directory, where the built package is copied.
 #
 # Run it as a login shell (bash -l) so /etc/profile.d is applied; toolchain
 # packages such as google-go-lang set up their environment there.
 
 set -euo pipefail
-
-# sbolint and sbopkglint come from sbo-maintainer-tools; install the current
-# version from the mounted tree each run, instead of one baked into the image.
-sbopkg -B -e stop -i sbo-maintainer-tools
 
 sbolint "${CATEGORY}/${PRGNAM}"
 sqg -p "${PRGNAM}"

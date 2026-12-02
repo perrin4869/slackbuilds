@@ -7,6 +7,7 @@ on:
     paths:
       - 'Dockerfile'
       - 'Dockerfile.*'
+      - 'scripts/entrypoint.sh'
   schedule:
     # Picks up Slackware package updates.
     - cron: '5 5 1 * *'
