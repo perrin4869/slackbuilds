@@ -3,4 +3,4 @@ services:
   sbopkg:
     build: .
     volumes:
-      - .:/root
+      - ..:/root

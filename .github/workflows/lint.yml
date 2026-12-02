@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'scripts/**'
+      - 'docker/**'
       - '.github/**'
       - '.editorconfig'
 
@@ -23,7 +24,7 @@ jobs:
           shfmt-version: 3.14.1
 
       # Style comes from .editorconfig.
-      - run: shfmt -d scripts/
+      - run: shfmt -d scripts/ docker/
 
   shellcheck:
     name: shellcheck
@@ -34,7 +35,7 @@ jobs:
       # Preinstalled on the runner. Info level is not enforced: it only has
       # upstream's rust-info.sh, plus a not-followed source and a false
       # positive in update-package.sh.
-      - run: shellcheck --severity=warning scripts/*.sh
+      - run: shellcheck --severity=warning scripts/*.sh docker/*.sh
 
   actionlint:
     name: actionlint

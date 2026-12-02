@@ -22,7 +22,7 @@ RUN \
 RUN sbopkg -r
 RUN sqg -a
 
-COPY scripts/entrypoint.sh /entrypoint.sh
+COPY entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 
 WORKDIR /root
