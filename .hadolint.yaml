@@ -1,0 +1,8 @@
+failure-threshold: warning
+ignored:
+  # yes | <command> auto-answers prompts; pipefail would SIGPIPE yes.
+  - DL4006
+  # One-off cd, not the image's persistent working directory.
+  - DL3003
+  # wget -c resumes; a progress bar is cosmetic here.
+  - DL3047
