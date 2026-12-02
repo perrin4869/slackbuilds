@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: image-deps
+  group: detect-image-deps
   cancel-in-progress: false
 
 jobs:
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-      actions: write # to dispatch image.yml
+      actions: write # to dispatch build-images.yml
     steps:
       - uses: actions/checkout@v7
 
@@ -85,4 +85,4 @@ jobs:
           fi
 
           echo "SBo has sbo-maintainer-tools $latest (image has $current), dispatching rebuild"
-          gh workflow run image.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run build-images.yml --ref "$GITHUB_REF_NAME"

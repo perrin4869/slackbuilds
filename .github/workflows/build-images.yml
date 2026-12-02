@@ -1,5 +1,5 @@
 ---
-name: Build image
+name: Build images
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: image
+  group: build-images
   cancel-in-progress: false
 
 permissions:
