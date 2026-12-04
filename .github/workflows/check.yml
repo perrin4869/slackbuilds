@@ -88,18 +88,17 @@ jobs:
           set -euo pipefail
           mkdir -p out
           # The "local" repo slot, not SBo/15.0: that one has CheckGPG=GPG,
-          # which fails for sources not on SBo's signed mirror. sbopkg.conf
-          # only sets REPO_NAME/REPO_BRANCH as defaults, so these win; without
-          # them sbopkg builds the image's SBo copy of the package, not the
-          # mounted tree, and passes.
+          # which fails for sources not on SBo's signed mirror. The slot is
+          # selected by image/sbopkg.conf mounted as sbopkg's per-user conf,
+          # which both sbopkg and sqg source after the system conf.
           docker run --rm \
             -v "$PWD/upstream-tree:/var/lib/sbopkg/local/local" \
             -w /var/lib/sbopkg/local/local \
             -v "$PWD/scripts/check-build.sh:/check-build.sh:ro" \
+            -v "$PWD/image/sbopkg.conf:/root/.sbopkg.conf:ro" \
             -v sbo-cache:/var/cache/sbopkg \
             -v "$PWD/out:/output" \
             -e CATEGORY -e PRGNAM \
-            -e REPO_NAME=local -e REPO_BRANCH=local \
             "$IMAGE" \
             bash -l /check-build.sh 2>&1 | tee build-log.txt
 
