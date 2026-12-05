@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           source scripts/lib.sh
 
+          reset_run
           conf="packages/${PACKAGE}.conf"
           [ -f "$conf" ] || die "no such package: $PACKAGE"
           load_package_conf "$conf"
@@ -55,7 +56,8 @@ jobs:
             esac
           fi
 
-          echo "result=$(check_result "$latest" | jq -sc .)" >> "$GITHUB_OUTPUT"
+          status="$(check_result "$latest")"
+          record_result "$PRGNAM" "$status" "$latest"
 
       - name: Poll every POLL=1 package
         id: poll
@@ -66,33 +68,27 @@ jobs:
           set -euo pipefail
           source scripts/lib.sh
 
-          # The subshell and || keep one bad conf from ending the loop.
-          results=""
+          # The subshell keeps one bad conf from ending the loop.
+          reset_run
           for conf in packages/*.conf; do
             grep -q '^POLL=1$' "$conf" || continue
-            line="$(
+            (
               load_package_conf "$conf"
               latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
-              check_result "$latest"
-            )" || line="$(jq -nc --arg prgnam "$(basename "$conf" .conf)" \
-              '{status: "UNRESOLVED", prgnam: $prgnam, category: "", version: "", note: "check failed - see log"}')"
-            results+="$line"$'\n'
+              record_result "$PRGNAM" "$(check_result "$latest")" "$latest"
+            ) || record_result "$(basename "$conf" .conf)" UNRESOLVED
           done
-
-          echo "result=$(printf '%s' "$results" | jq -sc .)" >> "$GITHUB_OUTPUT"
 
       - name: Summary
         id: summary
         env:
           TITLE: Poll results
-          RESULT: ${{ steps.dispatch.outputs.result || steps.poll.outputs.result }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
 
-          render_summary "$TITLE" <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(jq -c '[.[] | select(.status == "NEEDS_UPDATE") | {prgnam, category, version}]' <<< "$RESULT")" \
-            >> "$GITHUB_OUTPUT"
+          render_summary "$TITLE" >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(needs_update_matrix)" >> "$GITHUB_OUTPUT"
 
   open-update-prs:
     needs: poll

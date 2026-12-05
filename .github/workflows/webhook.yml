@@ -38,6 +38,8 @@ jobs:
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"
 
+          reset_run
+
           case "$PROVIDER" in
             github) host=https://github.com ;;
             codeberg) host=https://codeberg.org ;;
@@ -55,27 +57,24 @@ jobs:
 
           if [ "$matched" = false ]; then
             log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
-            echo "result=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           # The loop stopped on the match, so its conf is still loaded.
           [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
-          echo "result=$(check_result "$(extract_version "$VERSION" "$TAG_REGEX")" | jq -sc .)" \
-            >> "$GITHUB_OUTPUT"
+          latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+          record_result "$PRGNAM" "$(check_result "$latest")" "$latest"
 
       - name: Summary
         id: summary
         env:
           TITLE: Release webhook
-          RESULT: ${{ steps.webhook.outputs.result }}
         run: |
           set -euo pipefail
           source scripts/lib.sh
 
-          render_summary "$TITLE" <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(jq -c '[.[] | select(.status == "NEEDS_UPDATE") | {prgnam, category, version}]' <<< "$RESULT")" \
-            >> "$GITHUB_OUTPUT"
+          render_summary "$TITLE" >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(needs_update_matrix)" >> "$GITHUB_OUTPUT"
 
   open-update-prs:
     needs: webhook
