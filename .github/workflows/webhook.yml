@@ -19,7 +19,7 @@ jobs:
     name: React to release webhook
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.summary.outputs.matrix }}
+      matrix: ${{ steps.webhook.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,7 +38,6 @@ jobs:
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"
 
-          reset_run
 
           case "$PROVIDER" in
             github) host=https://github.com ;;
@@ -57,24 +56,25 @@ jobs:
 
           if [ "$matched" = false ]; then
             log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
+            printf '## Release webhook\n\nNo tracked package matches that project.\n' \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           # The loop stopped on the match, so its conf is still loaded.
           [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
           latest="$(extract_version "$VERSION" "$TAG_REGEX")"
-          record_result "$PRGNAM" "$(check_result "$latest")" "$latest"
-
-      - name: Summary
-        id: summary
-        env:
-          TITLE: Release webhook
-        run: |
-          set -euo pipefail
-          source scripts/lib.sh
-
-          render_summary "$TITLE" >> "$GITHUB_STEP_SUMMARY"
-          echo "matrix=$(needs_update_matrix)" >> "$GITHUB_OUTPUT"
+          printf '## Release webhook\n\n| status | package | detail |\n|---|---|---|\n' \
+            >> "$GITHUB_STEP_SUMMARY"
+          status="$(check_result "$latest")"
+          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}"
+          matrix='[]'
+          if [ "$status" = NEEDS_UPDATE ]; then
+            matrix="$(jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+              '[{prgnam: $prgnam, category: $category, version: $version}]')"
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   open-update-prs:
     needs: webhook

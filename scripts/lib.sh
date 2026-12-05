@@ -13,8 +13,6 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 # shellcheck disable=SC2034 # read by the scripts that source this file
 PACKAGES_DIR="$REPO_ROOT/packages"
 SBO_DIR="$REPO_ROOT/sbo"
-# Where a run records its verdicts for the summary step.
-RUN_DIR="${RUNNER_TEMP:-/tmp}/slackbuilds-run"
 
 log() { printf '%s\n' "$*" >&2; }
 die() {
@@ -84,7 +82,7 @@ extract_version() {
 
 # Decide what to do about a candidate version for the loaded package and print
 # the verdict: NEEDS_UPDATE, UP_TO_DATE, FROZEN or UNRESOLVED. Diagnostics go
-# to stderr; caller state is recorded with record_result.
+# to stderr.
 check_result() {
     local latest="$1" tracked upstream pending repo branch open
     tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
@@ -130,62 +128,9 @@ check_result() {
     printf 'NEEDS_UPDATE\n'
 }
 
-# What check_result decided, for the summary step to read back:
-# $RUN_DIR/<prgnam>.json = {status, version (the candidate, if any)}.
-record_result() {
-    local prgnam="${1:?prgnam required}" status="${2:?status required}" version="${3:-}"
-    mkdir -p "$RUN_DIR"
-    jq -nc --arg status "$status" --arg version "$version" \
-        '{status: $status, version: $version}' > "$RUN_DIR/${prgnam}.json"
-}
-
-reset_run() {
-    rm -rf "$RUN_DIR"
-    mkdir -p "$RUN_DIR"
-}
-
-# Markdown table of this run's verdicts. Only the status and the candidate
-# version come from the run; the category, the tracked version and a frozen
-# reason are read from the package conf and its .info here. A package whose
-# conf does not load (an UNRESOLVED one) still gets a row.
-render_summary() {
-    local title="${1:?title required}" f prgnam status candidate detail
-    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "$title"
-    for f in "$RUN_DIR"/*.json; do
-        [ -e "$f" ] || continue
-        prgnam="$(basename "$f" .json)"
-        status="$(jq -r .status "$f")"
-        candidate="$(jq -r '.version // ""' "$f")"
-        detail="$(
-            load_package_conf "$PACKAGES_DIR/${prgnam}.conf"
-            tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
-            case "$status" in
-                NEEDS_UPDATE) printf '%s → %s' "$CATEGORY" "$candidate" ;;
-                FROZEN) printf '%s %s - %s' "$CATEGORY" "$tracked" "${FROZEN_REASON:-frozen}" ;;
-                *) printf '%s %s' "$CATEGORY" "$tracked" ;;
-            esac
-        )" 2> /dev/null || detail="(no package conf)"
-        printf '| %s | %s | %s |\n' "$status" "$prgnam" "$detail"
-    done
-}
-
-# Matrix JSON for the packages this run marked NEEDS_UPDATE.
-needs_update_matrix() {
-    local f prgnam obj out=""
-    for f in "$RUN_DIR"/*.json; do
-        [ -e "$f" ] || continue
-        prgnam="$(basename "$f" .json)"
-        [ "$(jq -r .status "$f")" = NEEDS_UPDATE ] || continue
-        obj="$(
-            load_package_conf "$PACKAGES_DIR/${prgnam}.conf"
-            jq -nc --arg prgnam "$prgnam" --arg category "$CATEGORY" \
-                --arg version "$(jq -r '.version // ""' "$f")" \
-                '{prgnam: $prgnam, category: $category, version: $version}'
-        )" || {
-            log "warn: $prgnam: cannot read its conf, left out of the matrix"
-            continue
-        }
-        out+="$obj"$'\n'
-    done
-    printf '%s' "$out" | jq -sc .
+# Append one row to the step summary.
+# Usage: summary_row <prgnam> <status> <detail>
+summary_row() {
+    printf '| %s | %s | %s |\n' "$2" "$1" "$3" \
+        >> "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY not set}"
 }
