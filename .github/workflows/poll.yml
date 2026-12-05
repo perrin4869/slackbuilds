@@ -76,12 +76,11 @@ jobs:
           set -euo pipefail
           source scripts/lib.sh
 
-          # The subshell keeps one bad conf from ending the loop.
-          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
-
-          # The subshell keeps one bad conf from ending the loop; it writes the
+          # The subshell keeps one bad conf from ending the loop. It writes the
           # row straight to the summary and, for an update, one matrix object
           # on stdout.
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
+
           entries=""
           for conf in packages/*.conf; do
             grep -q '^POLL=1$' "$conf" || continue
@@ -89,12 +88,13 @@ jobs:
               load_package_conf "$conf"
               latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
-          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+              status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
-            >> "$GITHUB_STEP_SUMMARY"
-              [ "$status" = NEEDS_UPDATE ] || exit 0
-              jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
-                '{prgnam: $prgnam, category: $category, version: $version}'
+                >> "$GITHUB_STEP_SUMMARY"
+              if [ "$status" = NEEDS_UPDATE ]; then
+                jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+                  '{prgnam: $prgnam, category: $category, version: $version}'
+              fi
             )" 2> /dev/null || {
               summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
                 >> "$GITHUB_STEP_SUMMARY"
