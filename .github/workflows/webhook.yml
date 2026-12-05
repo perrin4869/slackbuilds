@@ -65,10 +65,11 @@ jobs:
           # The loop stopped on the match, so its conf is still loaded.
           [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
           latest="$(extract_version "$VERSION" "$TAG_REGEX")"
-          summary_header 'Release webhook'
+          summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
           tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
           status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
-          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}"
+          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+            >> "$GITHUB_STEP_SUMMARY"
           matrix='[]'
           if [ "$status" = NEEDS_UPDATE ]; then
             matrix="$(jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \

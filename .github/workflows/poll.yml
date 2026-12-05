@@ -55,10 +55,11 @@ jobs:
             esac
           fi
 
-          summary_header 'Poll results'
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
           tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
           status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
-          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}"
+          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+            >> "$GITHUB_STEP_SUMMARY"
           matrix='[]'
           if [ "$status" = NEEDS_UPDATE ]; then
             matrix="$(jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
@@ -76,7 +77,7 @@ jobs:
           source scripts/lib.sh
 
           # The subshell keeps one bad conf from ending the loop.
-          summary_header 'Poll results'
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
 
           # The subshell keeps one bad conf from ending the loop; it writes the
           # row straight to the summary and, for an update, one matrix object
@@ -89,12 +90,14 @@ jobs:
               latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
           status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
-              summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}"
+              summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+            >> "$GITHUB_STEP_SUMMARY"
               [ "$status" = NEEDS_UPDATE ] || exit 0
               jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
                 '{prgnam: $prgnam, category: $category, version: $version}'
             )" 2> /dev/null || {
-              summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log"
+              summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
+                >> "$GITHUB_STEP_SUMMARY"
               continue
             }
             [ -z "$entry" ] || entries+="$entry"$'\n'

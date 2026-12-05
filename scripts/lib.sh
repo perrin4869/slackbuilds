@@ -83,13 +83,11 @@ extract_version() {
 
 # Start a summary table; rows follow with summary_row.
 summary_header() {
-    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "${1:?title required}" \
-        >> "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY not set}"
+    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "${1:?title required}"
 }
 
 # Append one row to the step summary.
 # Usage: summary_row <prgnam> <status> <detail>
 summary_row() {
-    printf '| %s | %s | %s |\n' "$2" "$1" "$3" \
-        >> "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY not set}"
+    printf '| %s | %s | %s |\n' "$2" "$1" "$3"
 }
