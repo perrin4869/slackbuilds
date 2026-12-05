@@ -1,0 +1,93 @@
+---
+name: Release webhook
+
+on:
+  repository_dispatch:
+    types: [upstream-release]
+
+# Per project: a single group would cancel pending runs for other projects.
+concurrency:
+  group: webhook-${{ github.event.client_payload.project }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  webhook:
+    name: React to release webhook
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.webhook.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check webhook version
+        id: webhook
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          PROVIDER: ${{ github.event.client_payload.provider }}
+          PROJECT: ${{ github.event.client_payload.project }}
+          VERSION: ${{ github.event.client_payload.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
+            "${VERSION:?not in the webhook payload}"
+
+
+          case "$PROVIDER" in
+            github) host=https://github.com ;;
+            codeberg) host=https://codeberg.org ;;
+            *) host= ;;
+          esac
+
+          matched=false
+          for conf in packages/*.conf; do
+            load_package_conf "$conf"
+            if [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ]; then
+              matched=true
+              break
+            fi
+          done
+
+          if [ "$matched" = false ]; then
+            log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
+            printf '## Release webhook\n\nNo tracked package matches that project.\n' \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The loop stopped on the match, so its conf is still loaded.
+          [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
+          latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+          summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+          tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+            >> "$GITHUB_STEP_SUMMARY"
+          matrix='[]'
+          if [ "$status" = NEEDS_UPDATE ]; then
+            matrix="$(jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+              '[{prgnam: $prgnam, category: $category, version: $version}]')"
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  open-update-prs:
+    needs: webhook
+    if: needs.webhook.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.webhook.outputs.matrix) }}
+    uses: ./.github/workflows/open-update-prs.yml
+    with:
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+      version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}

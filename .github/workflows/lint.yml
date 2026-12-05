@@ -1,0 +1,89 @@
+---
+name: Lint
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'image/**'
+      - '.github/**'
+      - '.editorconfig'
+      - '.hadolint.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  shfmt:
+    name: shfmt
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: mfinelli/setup-shfmt@v4
+        with:
+          shfmt-version: 3.14.1
+
+      # Style comes from .editorconfig.
+      - run: shfmt -d scripts/ image/
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Preinstalled on the runner. Info level is not enforced: it only has
+      # upstream's rust-info.sh, plus a not-followed source and a false
+      # positive in update-package.sh.
+      - run: shellcheck --severity=warning scripts/*.sh image/*.sh
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Also runs the runner's shellcheck over every run: block. Runner
+      # labels come from .github/actionlint.yaml.
+      - uses: raven-actions/actionlint@v2
+        with:
+          version: 1.7.12
+
+  hadolint:
+    name: hadolint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # The action lints one file per invocation. failure-threshold matches
+      # .hadolint.yaml, which the action's default (info) would override.
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: warning
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile.rust-opt
+          config: .hadolint.yaml
+          failure-threshold: warning
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: image/Dockerfile.google-go-lang
+          config: .hadolint.yaml
+          failure-threshold: warning
+
+  dockerfmt:
+    name: dockerfmt
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Go is preinstalled on the runner.
+      - name: Install dockerfmt
+        run: go install github.com/reteps/dockerfmt@v1.0.0
+
+      - name: Check formatting
+        run: |
+          "$(go env GOPATH)/bin/dockerfmt" -c image/Dockerfile*

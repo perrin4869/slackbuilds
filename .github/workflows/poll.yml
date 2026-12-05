@@ -1,0 +1,120 @@
+---
+name: Poll for updates
+
+on:
+  schedule:
+    # POLL=1 packages live on hosts with no API to watch (hg.sr.ht, cgit).
+    - cron: '35 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package to check (PRGNAM), any package. Empty checks every POLL=1 package.'
+        required: false
+
+concurrency:
+  group: poll
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  poll:
+    name: Poll for updates
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.dispatch.outputs.matrix || steps.poll.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-nvchecker
+
+      - name: Check dispatched package
+        id: dispatch
+        if: github.event.inputs.package != ''
+        env:
+          PACKAGE: ${{ github.event.inputs.package }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          conf="packages/${PACKAGE}.conf"
+          [ -f "$conf" ] || die "no such package: $PACKAGE"
+          load_package_conf "$conf"
+          if [ "$POLL" = 1 ]; then
+            latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+          else
+            case "$SOURCE" in
+              https://github.com/*)
+                latest="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;
+              https://codeberg.org/*)
+                latest="$(scripts/nvchecker-version.sh scm gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)" ;;
+              *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
+            esac
+          fi
+
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
+          tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+            >> "$GITHUB_STEP_SUMMARY"
+          matrix='[]'
+          if [ "$status" = NEEDS_UPDATE ]; then
+            matrix="$(jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+              '[{prgnam: $prgnam, category: $category, version: $version}]')"
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Poll every POLL=1 package
+        id: poll
+        if: github.event.inputs.package == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          # The subshell keeps one bad conf from ending the loop. It writes the
+          # row straight to the summary and, for an update, one matrix object
+          # on stdout.
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
+
+          entries=""
+          for conf in packages/*.conf; do
+            grep -q '^POLL=1$' "$conf" || continue
+            entry="$(
+              load_package_conf "$conf"
+              latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+              tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+              status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+              summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+                >> "$GITHUB_STEP_SUMMARY"
+              [ "$status" = NEEDS_UPDATE ] || exit 0
+              jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+                '{prgnam: $prgnam, category: $category, version: $version}'
+            )" 2> /dev/null || {
+              summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
+                >> "$GITHUB_STEP_SUMMARY"
+              continue
+            }
+            [ -z "$entry" ] || entries+="$entry"$'\n'
+          done
+
+          echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  open-update-prs:
+    needs: poll
+    if: needs.poll.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.poll.outputs.matrix) }}
+    uses: ./.github/workflows/open-update-prs.yml
+    with:
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+      version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
