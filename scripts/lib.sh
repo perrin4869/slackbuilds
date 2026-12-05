@@ -80,27 +80,33 @@ extract_version() {
 
 # --- detection --------------------------------------------------------
 
-# Given a loaded conf and a candidate version (empty = unresolved), print
-# one status line:
-#   NEEDS_UPDATE <prgnam> <category> <version>
-#   FROZEN <prgnam> <reason> [(behind: <latest>)]
-#   UP_TO_DATE <prgnam> <version>
-#   UNRESOLVED <prgnam>
+# Decide what to do about a candidate version for the loaded package and
+# print that decision as one JSON object:
+#   {status, prgnam, category, version, note}
+# status is NEEDS_UPDATE, UP_TO_DATE, FROZEN or UNRESOLVED; version is empty
+# when there is none to report. Diagnostics go to stderr, so stdout is only
+# ever the object.
 check_result() {
     local latest="$1" tracked upstream pending repo branch open
     tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
 
+    emit() { # emit <status> [version] [note]
+        jq -nc --arg status "$1" --arg prgnam "$PRGNAM" --arg category "$CATEGORY" \
+            --arg version "${2:-}" --arg note "${3:-}" \
+            '{status: $status, prgnam: $prgnam, category: $category, version: $version, note: $note}'
+    }
+
     if [ "$FROZEN" = 1 ]; then
         if [ -n "$latest" ] && version_gt "$latest" "$tracked"; then
-            echo "FROZEN $PRGNAM ${FROZEN_REASON:-frozen} (behind: $latest)"
+            emit FROZEN "" "${FROZEN_REASON:-frozen} (behind: $latest)"
         else
-            echo "FROZEN $PRGNAM ${FROZEN_REASON:-frozen}"
+            emit FROZEN "" "${FROZEN_REASON:-frozen}"
         fi
         return
     fi
 
     if [ -z "$latest" ]; then
-        echo "UNRESOLVED $PRGNAM"
+        emit UNRESOLVED
         return
     fi
 
@@ -111,7 +117,7 @@ check_result() {
     fi
 
     if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then
-        echo "UP_TO_DATE $PRGNAM $upstream"
+        emit UP_TO_DATE "$upstream"
         return
     fi
 
@@ -127,9 +133,21 @@ check_result() {
     fi
     if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
         log "info: $PRGNAM: open PR already has $pending"
-        echo "UP_TO_DATE $PRGNAM $upstream (PR open for $pending)"
+        emit UP_TO_DATE "$upstream" "PR open for $pending"
         return
     fi
 
-    echo "NEEDS_UPDATE $PRGNAM $CATEGORY $latest"
+    emit NEEDS_UPDATE "$latest"
+}
+
+# Markdown table of check_result objects (a JSON array on stdin).
+render_summary() {
+    jq -r --arg title "${1:?title required}" '
+        "## \($title)\n",
+        "| status | package | detail |",
+        "|---|---|---|",
+        (.[] | "| \(.status) | \(.prgnam) | \(.category)" +
+            (if .version != "" then " \(.version)" else "" end) +
+            (if .note != "" then " (\(.note))" else "" end) + " |")
+    '
 }

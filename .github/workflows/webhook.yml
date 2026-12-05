@@ -19,7 +19,7 @@ jobs:
     name: React to release webhook
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.report.outputs.matrix }}
+      matrix: ${{ steps.summary.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
@@ -55,21 +55,27 @@ jobs:
 
           if [ "$matched" = false ]; then
             log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
-            echo "result=" >> "$GITHUB_OUTPUT"
+            echo "result=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           # The loop stopped on the match, so its conf is still loaded.
           [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
-          result="$(check_result "$(extract_version "$VERSION" "$TAG_REGEX")")"
-          echo "result=$result" >> "$GITHUB_OUTPUT"
+          echo "result=$(check_result "$(extract_version "$VERSION" "$TAG_REGEX")" | jq -sc .)" \
+            >> "$GITHUB_OUTPUT"
 
-      - name: Report
-        id: report
-        uses: ./.github/actions/report
-        with:
-          title: Release webhook
-          result: ${{ steps.webhook.outputs.result }}
+      - name: Summary
+        id: summary
+        env:
+          TITLE: Release webhook
+          RESULT: ${{ steps.webhook.outputs.result }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          render_summary "$TITLE" <<< "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=$(jq -c '[.[] | select(.status == "NEEDS_UPDATE") | {prgnam, category, version}]' <<< "$RESULT")" \
+            >> "$GITHUB_OUTPUT"
 
   open-update-prs:
     needs: webhook
