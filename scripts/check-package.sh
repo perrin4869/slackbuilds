@@ -1,0 +1,68 @@
+#!/bin/bash
+# Decide what the pipeline should do about a candidate version of one package:
+# prints NEEDS_UPDATE, UP_TO_DATE, FROZEN or UNRESOLVED. Diagnostics go to
+# stderr, so stdout is only ever the verdict.
+#
+# Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen>
+#
+#   tracked    VERSION of this repo's copy of the package
+#   candidate  resolved version, or empty if nothing was resolved
+#   frozen     the conf's FROZEN flag (1 or 0)
+
+set -euo pipefail
+
+# shellcheck disable=SC1091 # sibling lib.sh, checked separately
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
+
+usage="usage: $0 <category> <prgnam> <tracked> <candidate> <frozen>"
+category="${1:?$usage}"
+prgnam="${2:?$usage}"
+tracked="${3:?$usage}"
+latest="${4-}"
+frozen="${5:?$usage}"
+
+if [ "$frozen" = 1 ]; then
+    printf 'FROZEN\n'
+    exit 0
+fi
+
+if [ -z "$latest" ]; then
+    printf 'UNRESOLVED\n'
+    exit 0
+fi
+
+upstream="$(upstream_version "$category" "$prgnam")"
+if [ -z "$upstream" ]; then
+    log "warn: $prgnam: not found at ${category}/${prgnam} upstream (moved/renamed?)"
+    upstream="$tracked"
+fi
+
+if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then
+    printf 'UP_TO_DATE\n'
+    exit 0
+fi
+
+# VERSION on this package's open update PR, or nothing if there is none. Skip
+# the check (with a warning) if the repository cannot be determined - outside
+# Actions that needs a git checkout.
+repo="${GITHUB_REPOSITORY:-}"
+if [ -z "$repo" ]; then
+    repo="$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner 2> /dev/null || true)"
+fi
+if [ -n "$repo" ]; then
+    branch="update/${prgnam}"
+    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
+    if [ "$open" -gt 0 ]; then
+        pending="$(gh api "repos/${repo}/contents/sbo/${category}/${prgnam}/${prgnam}.info?ref=${branch}" \
+            -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true)"
+        if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
+            log "info: $prgnam: open PR already has $pending"
+            printf 'UP_TO_DATE\n'
+            exit 0
+        fi
+    fi
+else
+    log "warn: $prgnam: cannot determine the repository, not looking for an open PR"
+fi
+
+printf 'NEEDS_UPDATE\n'

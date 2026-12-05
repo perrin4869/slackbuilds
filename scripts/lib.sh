@@ -10,8 +10,9 @@ UPSTREAM_REF="master"
 
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
-# shellcheck disable=SC2034 # read by the scripts that source this file
+# shellcheck disable=SC2034 # these are read by the scripts that source this file
 PACKAGES_DIR="$REPO_ROOT/packages"
+# shellcheck disable=SC2034
 SBO_DIR="$REPO_ROOT/sbo"
 
 log() { printf '%s\n' "$*" >&2; }
@@ -80,52 +81,10 @@ extract_version() {
 
 # --- detection --------------------------------------------------------
 
-# Decide what to do about a candidate version for the loaded package and print
-# the verdict: NEEDS_UPDATE, UP_TO_DATE, FROZEN or UNRESOLVED. Diagnostics go
-# to stderr.
-check_result() {
-    local latest="$1" tracked upstream pending repo branch open
-    tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION 2> /dev/null || true)"
-
-    if [ "$FROZEN" = 1 ]; then
-        if [ -n "$latest" ] && version_gt "$latest" "$tracked"; then
-            log "info: $PRGNAM: frozen, $latest is out (${FROZEN_REASON:-frozen})"
-        fi
-        printf 'FROZEN\n'
-        return
-    fi
-
-    if [ -z "$latest" ]; then
-        printf 'UNRESOLVED\n'
-        return
-    fi
-
-    upstream="$(upstream_version "$CATEGORY" "$PRGNAM")"
-    if [ -z "$upstream" ]; then
-        log "warn: $PRGNAM: not found at ${CATEGORY}/${PRGNAM} upstream (moved/renamed?)"
-        upstream="$tracked"
-    fi
-
-    if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then
-        printf 'UP_TO_DATE\n'
-        return
-    fi
-
-    # VERSION on this package's open update PR, or nothing if there is none.
-    repo="${GITHUB_REPOSITORY:-$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner)}"
-    branch="update/${PRGNAM}"
-    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null || echo 0)"
-    if [ "$open" -gt 0 ]; then
-        pending="$(gh api "repos/${repo}/contents/sbo/${CATEGORY}/${PRGNAM}/${PRGNAM}.info?ref=${branch}" \
-            -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true)"
-        if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
-            log "info: $PRGNAM: open PR already has $pending"
-            printf 'UP_TO_DATE\n'
-            return
-        fi
-    fi
-
-    printf 'NEEDS_UPDATE\n'
+# Start a summary table; rows follow with summary_row.
+summary_header() {
+    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "${1:?title required}" \
+        >> "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY not set}"
 }
 
 # Append one row to the step summary.
