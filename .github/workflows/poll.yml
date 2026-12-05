@@ -91,10 +91,9 @@ jobs:
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
                 >> "$GITHUB_STEP_SUMMARY"
-              if [ "$status" = NEEDS_UPDATE ]; then
-                jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
-                  '{prgnam: $prgnam, category: $category, version: $version}'
-              fi
+              [ "$status" = NEEDS_UPDATE ] || exit 0
+              jq -nc --arg prgnam "$PRGNAM" --arg category "$CATEGORY" --arg version "$latest" \
+                '{prgnam: $prgnam, category: $category, version: $version}'
             )" 2> /dev/null || {
               summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
                 >> "$GITHUB_STEP_SUMMARY"
