@@ -43,17 +43,7 @@ jobs:
           conf="packages/${PACKAGE}.conf"
           [ -f "$conf" ] || die "no such package: $PACKAGE"
           load_package_conf "$conf"
-          if [ "$POLL" = 1 ]; then
-            latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
-          else
-            case "$SOURCE" in
-              https://github.com/*)
-                latest="$(scripts/nvchecker-version.sh scm github "${SOURCE#https://github.com/}" "$TAG_REGEX")" ;;
-              https://codeberg.org/*)
-                latest="$(scripts/nvchecker-version.sh scm gitea "${SOURCE#https://codeberg.org/}" "$TAG_REGEX" codeberg.org)" ;;
-              *) die "$PRGNAM: no resolver for SOURCE=$SOURCE (not github.com/codeberg.org, and POLL isn't set)" ;;
-            esac
-          fi
+          latest="$(scripts/resolve-version.sh "$PACKAGE")"
 
           summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
           tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
@@ -85,7 +75,7 @@ jobs:
             grep -q '^POLL=1$' "$conf" || continue
             entry="$(
               load_package_conf "$conf"
-              latest="$(scripts/nvchecker-version.sh regex "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+              latest="$(scripts/resolve-version.sh "$PRGNAM")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
