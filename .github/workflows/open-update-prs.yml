@@ -24,10 +24,6 @@ permissions:
   contents: read
   pull-requests: write
 
-env:
-  # The fork submissions are pushed to: <owner>/sbo.
-  SBO_FORK: ${{ github.repository_owner }}/sbo
-
 jobs:
   open-pr:
     name: ${{ inputs.prgnam }} -> ${{ inputs.version }}
@@ -43,6 +39,8 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
           scripts/update-package.sh "$PRGNAM" "$VERSION"
 
           cat > /tmp/pr-body.md << EOF

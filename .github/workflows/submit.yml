@@ -13,10 +13,6 @@ on:
 permissions:
   contents: write
 
-env:
-  # The fork submissions are pushed to: <owner>/sbo.
-  SBO_FORK: ${{ github.repository_owner }}/sbo
-
 jobs:
   discover:
     name: Discover merged packages
@@ -77,7 +73,8 @@ jobs:
           MATRIX_PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail
-          source scripts/lib.sh
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
 
           prgnam="$(basename "$MATRIX_PACKAGE")"
           pkg_dir="$MATRIX_PACKAGE"

@@ -6,6 +6,11 @@
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../scripts/lib.sh"
 
+# The fork of SlackBuildsOrg/slackbuilds that submissions are pushed to.
+sbo_fork() {
+    printf '%s\n' "${GITHUB_REPOSITORY_OWNER:?only available in Actions}/sbo"
+}
+
 # Start a summary table; rows follow with summary_row.
 summary_header() {
     printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "${1:?title required}"
