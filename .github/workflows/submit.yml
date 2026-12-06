@@ -92,8 +92,7 @@ jobs:
 
           workdir="$(mktemp -d)"
           trap 'rm -rf "$workdir"' EXIT
-          git clone --quiet --depth 1 --branch "$UPSTREAM_REF" \
-            "https://github.com/${upstream_repo}.git" "$workdir/upstream"
+          scripts/upstream-checkout.sh "$workdir/upstream"
 
           # The push below is from a shallow clone, so its parent commit has
           # to exist on the fork. Syncing after the clone guarantees the fork

@@ -18,16 +18,7 @@ load_package_conf "$conf"
 
 # Cached between local runs; CI starts from an empty cache each time.
 upstream_dir="${XDG_CACHE_HOME:-$HOME/.cache}/slackbuilds/upstream"
-if [ -d "$upstream_dir/.git" ]; then
-    log "updating cached upstream checkout at $upstream_dir"
-    git -C "$upstream_dir" fetch --quiet --depth 1 origin "$UPSTREAM_REF"
-    git -C "$upstream_dir" checkout --quiet --detach FETCH_HEAD
-else
-    log "cloning ${UPSTREAM_OWNER}/${UPSTREAM_REPO}@${UPSTREAM_REF} into $upstream_dir"
-    mkdir -p "$(dirname "$upstream_dir")"
-    git clone --quiet --depth 1 --branch "$UPSTREAM_REF" \
-        "https://github.com/${UPSTREAM_OWNER}/${UPSTREAM_REPO}.git" "$upstream_dir"
-fi
+"$SCRIPT_DIR/upstream-checkout.sh" "$upstream_dir"
 
 # Generate aside so a failure leaves the tracked copy alone.
 tmp_dir="$(mktemp -d)"

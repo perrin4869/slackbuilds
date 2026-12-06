@@ -68,8 +68,7 @@ jobs:
           PRGNAM: ${{ matrix.package.prgnam }}
         run: |
           set -euo pipefail
-          git clone --quiet --depth 1 --branch master \
-            https://github.com/SlackBuildsOrg/slackbuilds.git upstream-tree
+          scripts/upstream-checkout.sh upstream-tree
           src="sbo/${CATEGORY}/${PRGNAM}"
           cp "$src/${PRGNAM}.info" "$src/${PRGNAM}.SlackBuild" \
             "upstream-tree/${CATEGORY}/${PRGNAM}/"
