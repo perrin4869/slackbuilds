@@ -24,6 +24,10 @@ permissions:
   contents: read
   pull-requests: write
 
+env:
+  # The fork submissions are pushed to: <owner>/sbo.
+  SBO_FORK: ${{ github.repository_owner }}/sbo
+
 jobs:
   open-pr:
     name: ${{ inputs.prgnam }} -> ${{ inputs.version }}
@@ -37,7 +41,6 @@ jobs:
           INPUT_PRGNAM: ${{ inputs.prgnam }}
           INPUT_CATEGORY: ${{ inputs.category }}
           INPUT_VERSION: ${{ inputs.version }}
-          SBO_FORK: ${{ github.repository_owner }}/sbo
         run: |
           set -euo pipefail
           scripts/update-package.sh "$INPUT_PRGNAM" "$INPUT_VERSION"

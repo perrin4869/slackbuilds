@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+env:
+  # The fork submissions are pushed to: <owner>/sbo.
+  SBO_FORK: ${{ github.repository_owner }}/sbo
+
 jobs:
   discover:
     name: Discover merged packages
@@ -70,7 +74,6 @@ jobs:
         env:
           SBO_SUBMIT_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
           GH_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
-          SBO_FORK: ${{ github.repository_owner }}/sbo
           MATRIX_PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail
