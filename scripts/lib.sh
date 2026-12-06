@@ -4,8 +4,7 @@
 
 set -euo pipefail
 
-UPSTREAM_OWNER="SlackBuildsOrg"
-UPSTREAM_REPO="slackbuilds"
+UPSTREAM="SlackBuildsOrg/slackbuilds"
 UPSTREAM_REF="master"
 
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
@@ -67,7 +66,7 @@ version_gt() {
 # Usage: upstream_version <category> <prgnam>
 upstream_version() {
     local category="$1" prgnam="$2"
-    gh api "repos/${UPSTREAM_OWNER}/${UPSTREAM_REPO}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
+    gh api "repos/${UPSTREAM}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
         -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true
 }
 

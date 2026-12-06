@@ -13,12 +13,12 @@ source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 dir="${1:?usage: $0 <dir>}"
 
 if [ -d "$dir/.git" ]; then
-    log "updating ${UPSTREAM_OWNER}/${UPSTREAM_REPO} in $dir"
+    log "updating ${UPSTREAM} in $dir"
     git -C "$dir" fetch --quiet --depth 1 origin "$UPSTREAM_REF"
     git -C "$dir" checkout --quiet --detach FETCH_HEAD
 else
-    log "cloning ${UPSTREAM_OWNER}/${UPSTREAM_REPO}@${UPSTREAM_REF} into $dir"
+    log "cloning ${UPSTREAM}@${UPSTREAM_REF} into $dir"
     mkdir -p "$(dirname "$dir")"
     git clone --quiet --depth 1 --branch "$UPSTREAM_REF" \
-        "https://github.com/${UPSTREAM_OWNER}/${UPSTREAM_REPO}.git" "$dir"
+        "https://github.com/${UPSTREAM}.git" "$dir"
 fi
