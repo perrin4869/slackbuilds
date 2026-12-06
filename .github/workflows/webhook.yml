@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          source scripts/lib.sh
+          source .github/lib.sh
 
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"

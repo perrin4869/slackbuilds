@@ -38,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          source scripts/lib.sh
+          source .github/lib.sh
 
           conf="packages/${PACKAGE}.conf"
           [ -f "$conf" ] || die "no such package: $PACKAGE"
@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          source scripts/lib.sh
+          source .github/lib.sh
 
           # The subshell keeps one bad conf from ending the loop. It writes the
           # row straight to the summary and, for an update, one matrix object

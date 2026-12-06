@@ -80,22 +80,3 @@ extract_version() {
 }
 
 # --- detection --------------------------------------------------------
-
-# Start a summary table; rows follow with summary_row.
-summary_header() {
-    printf '## %s\n\n| status | package | detail |\n|---|---|---|\n' "${1:?title required}"
-}
-
-# Append one row to the step summary.
-# Usage: summary_row <prgnam> <status> <detail>
-summary_row() {
-    printf '| %s | %s | %s |\n' "$2" "$1" "$3"
-}
-
-# One entry for the open-update-prs matrix.
-# Usage: matrix_entry <prgnam> <category> <version>
-matrix_entry() {
-    jq -nc --arg prgnam "${1:?prgnam required}" --arg category "${2:?category required}" \
-        --arg version "${3:?version required}" \
-        '{prgnam: $prgnam, category: $category, version: $version}'
-}

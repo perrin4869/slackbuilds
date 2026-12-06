@@ -25,7 +25,7 @@ jobs:
           shfmt-version: 3.14.1
 
       # Style comes from .editorconfig.
-      - run: shfmt -d scripts/ image/
+      - run: shfmt -d scripts/ image/ .github/
 
   shellcheck:
     name: shellcheck
@@ -36,7 +36,7 @@ jobs:
       # Preinstalled on the runner. Info level is not enforced: it only has
       # upstream's rust-info.sh, plus a not-followed source and a false
       # positive in update-package.sh.
-      - run: shellcheck --severity=warning scripts/*.sh image/*.sh
+      - run: shellcheck --severity=warning scripts/*.sh image/*.sh .github/*.sh
 
   actionlint:
     name: actionlint
