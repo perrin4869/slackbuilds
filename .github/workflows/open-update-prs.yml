@@ -38,20 +38,20 @@ jobs:
       - name: Regenerate package
         env:
           # Untrusted input: keep in env, see the Security section in README.
-          INPUT_PRGNAM: ${{ inputs.prgnam }}
-          INPUT_CATEGORY: ${{ inputs.category }}
-          INPUT_VERSION: ${{ inputs.version }}
+          PRGNAM: ${{ inputs.prgnam }}
+          CATEGORY: ${{ inputs.category }}
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          scripts/update-package.sh "$INPUT_PRGNAM" "$INPUT_VERSION"
+          scripts/update-package.sh "$PRGNAM" "$VERSION"
 
           cat > /tmp/pr-body.md << EOF
-          Detected upstream update: **${INPUT_CATEGORY}/${INPUT_PRGNAM} → ${INPUT_VERSION}**.
+          Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
 
           Merging submits **Files changed** to
           [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
-          from \`${SBO_FORK}:${INPUT_PRGNAM}/${INPUT_VERSION}\`, as
-          \`${INPUT_CATEGORY}/${INPUT_PRGNAM}: Updated for version ${INPUT_VERSION}\`.
+          from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
+          \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
           \`submit.yml\` regenerates against a fresh upstream clone at merge time,
           and notes it on the upstream PR if the result differs.
           EOF
