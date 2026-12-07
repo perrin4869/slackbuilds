@@ -41,7 +41,15 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
-          scripts/update-package.sh "$PRGNAM" "$VERSION"
+          scripts/upstream-checkout.sh "$RUNNER_TEMP/upstream"
+          staged="$(mktemp -d)"
+          trap 'rm -rf "$staged"' EXIT
+          scripts/generate-package.sh "$PRGNAM" "$VERSION" "$RUNNER_TEMP/upstream" "$staged"
+
+          # Install aside from the generation, so a failure leaves the tracked
+          # copy untouched; add-paths below picks up only these two files.
+          mkdir -p "sbo/${CATEGORY}/${PRGNAM}"
+          cp "$staged/${PRGNAM}.info" "$staged/${PRGNAM}.SlackBuild" "sbo/${CATEGORY}/${PRGNAM}/"
 
           cat > /tmp/pr-body.md << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.

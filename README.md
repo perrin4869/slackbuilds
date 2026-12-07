@@ -36,8 +36,6 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 - `scripts/rust-info.sh` - crate list generator for Rust packages.
 - `scripts/check-build.sh` - what `check.yml` runs inside the check image:
   sbolint, build, sbopkglint.
-- `scripts/update-package.sh <prgnam> <version>` - regenerates a package
-  locally, the same way CI does. Only touches the working tree.
 
 ## Adding a package
 

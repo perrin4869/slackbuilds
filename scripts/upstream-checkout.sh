@@ -1,7 +1,6 @@
 #!/bin/bash
 # Materialize a checkout of SlackBuildsOrg/slackbuilds at <dir>: a shallow
-# clone if nothing is there, otherwise fetch and check out the current tip, so
-# a directory kept between runs (update-package.sh's cache) is reused.
+# clone if nothing is there, otherwise fetch and check out the current tip.
 #
 # Usage: scripts/upstream-checkout.sh <dir>
 

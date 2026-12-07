@@ -40,8 +40,8 @@ jobs:
           shfmt-version: 3.14.1
 
       # shellcheck is preinstalled on the runner. Info level is not enforced:
-      # it only has upstream's rust-info.sh, plus a not-followed source and a
-      # false positive in update-package.sh.
+      # it has 15 findings in upstream's rust-info.sh, plus two worth ignoring
+      # by hand (a not-followed source, and PRGNAM coming from lib.sh).
       - run: shfmt -f . | xargs -r shellcheck --severity=warning
 
   actionlint:
