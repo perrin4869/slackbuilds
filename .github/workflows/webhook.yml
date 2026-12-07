@@ -76,14 +76,14 @@ jobs:
           fi
           echo "matrix=$(printf '%s' "$entry" | jq -sc .)" >> "$GITHUB_OUTPUT"
 
-  open-update-prs:
+  update-pr:
     needs: webhook
     if: needs.webhook.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJson(needs.webhook.outputs.matrix) }}
-    uses: ./.github/workflows/open-update-prs.yml
+    uses: ./.github/workflows/update-pr.yml
     with:
       prgnam: ${{ matrix.prgnam }}
       category: ${{ matrix.category }}

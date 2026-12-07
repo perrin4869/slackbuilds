@@ -92,14 +92,14 @@ jobs:
 
           echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
 
-  open-update-prs:
+  update-pr:
     needs: poll
     if: needs.poll.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJson(needs.poll.outputs.matrix) }}
-    uses: ./.github/workflows/open-update-prs.yml
+    uses: ./.github/workflows/update-pr.yml
     with:
       prgnam: ${{ matrix.prgnam }}
       category: ${{ matrix.category }}

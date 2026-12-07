@@ -1,7 +1,7 @@
 #!/bin/bash
 # Helpers for the workflow steps: everything here exists because of how GitHub
 # Actions works (the step summary, the strategy matrix handed to
-# open-update-prs.yml). scripts/lib.sh stays free of that.
+# update-pr.yml). scripts/lib.sh stays free of that.
 
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../scripts/lib.sh"
@@ -22,7 +22,7 @@ summary_row() {
     printf '| %s | %s | %s |\n' "$2" "$1" "$3"
 }
 
-# One entry for the open-update-prs matrix.
+# One entry for the update-pr matrix.
 # Usage: matrix_entry <prgnam> <category> <version>
 matrix_entry() {
     jq -nc --arg prgnam "${1:?prgnam required}" --arg category "${2:?category required}" \
