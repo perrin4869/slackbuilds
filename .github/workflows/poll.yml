@@ -57,7 +57,8 @@ jobs:
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
-              latest="$(scripts/resolve-version.sh "$PRGNAM")"
+              latest="$(scripts/resolve-version.sh "$POLL" "$SOURCE" "$TAG_REGEX" \
+                "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
