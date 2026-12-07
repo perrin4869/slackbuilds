@@ -75,10 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Go is preinstalled on the runner.
-      - name: Install dockerfmt
-        run: go install github.com/reteps/dockerfmt@v1.0.0
-
-      - name: Check formatting
-        run: |
-          "$(go env GOPATH)/bin/dockerfmt" -c image/Dockerfile*
+      # The project's own image, pinned to the release. It is ko-built with no
+      # shell, so the shell here expands image/Dockerfile* and the workspace
+      # is mounted at the same path those arguments refer to.
+      - run: docker run --rm -v "$PWD:$PWD" -w "$PWD" ghcr.io/reteps/dockerfmt:v1.0.0 -c image/Dockerfile*
