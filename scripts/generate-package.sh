@@ -26,8 +26,6 @@ src_pkg_dir="${upstream_dir}/${CATEGORY}/${PRGNAM}"
 [ -f "$src_pkg_dir/${PRGNAM}.SlackBuild" ] || die "missing ${PRGNAM}.SlackBuild in $src_pkg_dir"
 
 mkdir -p "$out_dir"
-workdir="$(mktemp -d)"
-trap 'rm -rf "$workdir"' EXIT
 
 # Upstream's SlackBuild verbatim apart from VERSION and BUILD.
 sed -E \
@@ -48,8 +46,7 @@ email="$(info_get "$src_pkg_dir/${PRGNAM}.info" EMAIL)"
 case "$STRATEGY" in
     tarball)
         log "downloading $url"
-        wget -q -O "$workdir/source-archive" "$url" || die "$PRGNAM: failed to download $url"
-        md5="$(md5sum "$workdir/source-archive" | cut -d' ' -f1)"
+        md5="$(wget -q -O - "$url" | md5sum | cut -d' ' -f1)" || die "$PRGNAM: failed to download $url"
 
         if [ "$X86_64_ONLY" = 1 ]; then
             download_lines="DOWNLOAD=\"UNSUPPORTED\"
@@ -75,6 +72,8 @@ EOF
         ;;
 
     rust)
+        workdir="$(mktemp -d)"
+        trap 'rm -rf "$workdir"' EXIT
         (
             cd "$workdir"
             PRGNAM="$PRGNAM" VERSION="$version" HOMEPAGE="$homepage" REQUIRES="$requires" \
