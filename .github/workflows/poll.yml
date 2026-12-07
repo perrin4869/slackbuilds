@@ -65,7 +65,7 @@ jobs:
                 >> "$GITHUB_STEP_SUMMARY"
               [ "$status" = NEEDS_UPDATE ] || exit 0
               matrix_entry "$PRGNAM" "$CATEGORY" "$latest"
-            )" 2> /dev/null || {
+            )" || {
               summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
                 >> "$GITHUB_STEP_SUMMARY"
               continue
