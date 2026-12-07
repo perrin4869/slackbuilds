@@ -24,15 +24,14 @@ jobs:
     name: Poll for updates
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.dispatch.outputs.matrix || steps.poll.outputs.matrix }}
+      matrix: ${{ steps.check.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-nvchecker
 
-      - name: Check dispatched package
-        id: dispatch
-        if: github.event.inputs.package != ''
+      - name: Check packages
+        id: check
         env:
           PACKAGE: ${{ github.event.inputs.package }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,39 +39,22 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
 
-          conf="packages/${PACKAGE}.conf"
-          [ -f "$conf" ] || die "no such package: $PACKAGE"
-          load_package_conf "$conf"
-          latest="$(scripts/resolve-version.sh "$PACKAGE")"
+          # One named package on a manual run, otherwise every package whose
+          # source has no webhook to watch it.
+          if [ -n "$PACKAGE" ]; then
+            confs=("packages/${PACKAGE}.conf")
+            [ -f "${confs[0]}" ] || die "no such package: $PACKAGE"
+          else
+            mapfile -t confs < <(grep -l '^POLL=1$' packages/*.conf)
+          fi
 
           summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
-          tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
-          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
-          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
-            >> "$GITHUB_STEP_SUMMARY"
-          entry=""
-          if [ "$status" = NEEDS_UPDATE ]; then
-            entry="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"
-          fi
-          echo "matrix=$(printf '%s' "$entry" | jq -sc .)" >> "$GITHUB_OUTPUT"
 
-      - name: Poll every POLL=1 package
-        id: poll
-        if: github.event.inputs.package == ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          source .github/lib.sh
-
-          # The subshell keeps one bad conf from ending the loop. It writes the
+          # The subshell keeps one bad conf from ending the run. It writes the
           # row straight to the summary and, for an update, one matrix object
           # on stdout.
-          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
-
           entries=""
-          for conf in packages/*.conf; do
-            grep -q '^POLL=1$' "$conf" || continue
+          for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
               latest="$(scripts/resolve-version.sh "$PRGNAM")"
