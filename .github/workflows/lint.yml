@@ -24,8 +24,8 @@ jobs:
         with:
           shfmt-version: 3.14.1
 
-      # Style comes from .editorconfig.
-      - run: shfmt -d scripts/ image/ .github/
+      # Style and the ignored directories come from .editorconfig.
+      - run: shfmt -d .
 
   shellcheck:
     name: shellcheck

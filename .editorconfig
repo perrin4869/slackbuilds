@@ -6,6 +6,10 @@ indent_size = 4
 space_redirects = true
 switch_case_indent = true
 
-# Verbatim copies of upstream; shfmt skips them only with --apply-ignore when a file is named explicitly.
+# Copies of upstream packages, not ours to reformat. shfmt only skips these
+# when walking (naming a file explicitly still formats it).
 [sbo/**]
+ignore = true
+
+[riff/**]
 ignore = true
