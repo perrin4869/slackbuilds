@@ -56,23 +56,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The action lints one file per invocation. failure-threshold matches
-      # .hadolint.yaml, which the action's default (info) would override.
+      # recursive lints image/Dockerfile* in one run; hadolint discovers
+      # .hadolint.yaml in the workspace itself.
       - uses: hadolint/hadolint-action@v3.5.0
         with:
-          dockerfile: image/Dockerfile
-          config: .hadolint.yaml
-          failure-threshold: warning
-      - uses: hadolint/hadolint-action@v3.5.0
-        with:
-          dockerfile: image/Dockerfile.rust-opt
-          config: .hadolint.yaml
-          failure-threshold: warning
-      - uses: hadolint/hadolint-action@v3.5.0
-        with:
-          dockerfile: image/Dockerfile.google-go-lang
-          config: .hadolint.yaml
-          failure-threshold: warning
+          dockerfile: 'Dockerfile*'
+          recursive: true
 
   dockerfmt:
     name: dockerfmt
