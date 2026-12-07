@@ -1,5 +1,5 @@
 ---
-name: Detect image dependency updates
+name: Bump sbopkg
 
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: detect-image-deps
+  group: bump-sbopkg
   cancel-in-progress: false
 
 jobs:

@@ -87,7 +87,7 @@ newreleases.io webhook payload template:
 | Secret | Used by | Purpose |
 |---|---|---|
 | `SBO_SUBMIT_TOKEN` | `submit.yml` | Classic PAT with `repo` and `workflow` scopes. A fine-grained PAT can't open PRs on a repo you don't own. `workflow` is needed to sync the `sbo` fork and push to it once upstream has changed its workflow files. |
-| `SBO_UPDATE_PR_TOKEN` | `update-pr.yml`, `detect-image-deps.yml` | Fine-grained PAT for this repo, Contents and Pull requests read/write. Workflows on PRs opened by `github-actions[bot]` need manual approval. |
+| `SBO_UPDATE_PR_TOKEN` | `update-pr.yml`, `bump-sbopkg.yml` | Fine-grained PAT for this repo, Contents and Pull requests read/write. Workflows on PRs opened by `github-actions[bot]` need manual approval. |
 | `NEWRELEASES_API_KEY` | `sync-newreleases.yml` | newreleases.io API key. |
 | `NEWRELEASES_WEBHOOK_ID` | `sync-newreleases.yml` | Id of the newreleases.io webhook pointing at `https://api.github.com/repos/perrin4869/slackbuilds/dispatches`, with `Authorization: Bearer <PAT>`, `Accept: application/vnd.github+json` and the payload template above. |
 
@@ -109,7 +109,5 @@ that set `CHECK_IMAGE`.
 updates often, so the image entrypoint installs the current version from the
 mounted tree every time a container starts.
 
-`detect-image-deps.yml` runs weekly:
-
-- **sbopkg** is pinned by `SBOPKG_VERSION` in the Dockerfile. A new release
-  opens a PR to bump it.
+`bump-sbopkg.yml` runs weekly: sbopkg is pinned by `SBOPKG_VERSION` in the
+Dockerfile, so a new release opens a PR to bump it.
