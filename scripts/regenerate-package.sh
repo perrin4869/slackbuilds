@@ -3,7 +3,7 @@
 # derived from <upstream_checkout_dir> (a SlackBuildsOrg/slackbuilds
 # checkout), never from this repo's copy.
 #
-# Usage: scripts/generate-package.sh <prgnam> <version> <upstream_checkout_dir> <out_dir>
+# Usage: scripts/regenerate-package.sh <prgnam> <version> <upstream_checkout_dir> <out_dir>
 
 set -euo pipefail
 

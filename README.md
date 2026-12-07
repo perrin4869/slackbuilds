@@ -31,8 +31,8 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 - `scripts/lib.sh` - shared functions for the workflows.
 - `scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host] | regex <url> <regex>` -
   runs nvchecker for one source and prints the version it resolves.
-- `scripts/generate-package.sh <prgnam> <version> <upstream-checkout> <out-dir>` -
-  writes the updated `.info` and `.SlackBuild` for one package.
+- `scripts/regenerate-package.sh <prgnam> <version> <upstream-checkout> <out-dir>` -
+  writes the `.info` and `.SlackBuild` for one package at a version.
 - `scripts/rust-info.sh` - crate list generator for Rust packages.
 - `scripts/check-build.sh` - what `check.yml` runs inside the check image:
   sbolint, build, sbopkglint.
