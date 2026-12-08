@@ -31,6 +31,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Regenerate package
         env:
           # Untrusted input: keep in env, see the Security section in README.
@@ -41,10 +52,8 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
-          upstream_dir="$RUNNER_TEMP/upstream"
           staged="$(mktemp -d -p "$RUNNER_TEMP")"
-          scripts/upstream-checkout.sh "$upstream_dir"
-          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" "$upstream_dir" "$staged"
+          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$staged"
 
           # Install aside from the generation, so a failure leaves the tracked
           # copy untouched; add-paths below picks up only these two files.

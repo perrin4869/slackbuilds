@@ -63,6 +63,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
       # Regenerates against fresh upstream instead of submitting the reviewed
       # copy, since upstream may have changed the package since review.
       - name: Submit to SlackBuildsOrg/slackbuilds
@@ -89,17 +100,13 @@ jobs:
             exit 0
           fi
 
-          workdir="$(mktemp -d -p "$RUNNER_TEMP")"
-          upstream_dir="$workdir/upstream"
-          scripts/upstream-checkout.sh "$upstream_dir"
-
           # The push below is from a shallow clone, so its parent commit has
-          # to exist on the fork. Syncing after the clone guarantees the fork
-          # is at or ahead of it.
+          # to exist on the fork. Syncing after the checkout guarantees the
+          # fork is at or ahead of it.
           gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
-          fresh_dir="$workdir/fresh"
-          scripts/regenerate-package.sh "$prgnam" "$version" "$upstream_dir" "$fresh_dir"
+          fresh_dir="$RUNNER_TEMP/fresh"
+          scripts/regenerate-package.sh "$prgnam" "$version" upstream "$fresh_dir"
 
           drifted=false
           for f in "${PRGNAM}.info" "${PRGNAM}.SlackBuild"; do
@@ -109,13 +116,13 @@ jobs:
             fi
           done
 
-          cp "$fresh_dir/${PRGNAM}.info" "$fresh_dir/${PRGNAM}.SlackBuild" "$upstream_dir/${CATEGORY}/${PRGNAM}/"
+          cp "$fresh_dir/${PRGNAM}.info" "$fresh_dir/${PRGNAM}.SlackBuild" "upstream/${CATEGORY}/${PRGNAM}/"
 
           commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
           branch="${PRGNAM}/${version}"
           fork_url="https://x-access-token:${SBO_SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
           (
-            cd "$upstream_dir"
+            cd upstream
             git checkout --quiet -b "$branch"
             git add "${CATEGORY}/${PRGNAM}"
             git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \

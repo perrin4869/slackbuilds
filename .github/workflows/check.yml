@@ -62,17 +62,26 @@ jobs:
           load_package_conf "packages/${PRGNAM}.conf"
           echo "image=$(check_image "$OWNER")" >> "$GITHUB_OUTPUT"
 
-      - name: Clone upstream and overlay changed files
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Overlay changed files
         env:
           CATEGORY: ${{ matrix.package.category }}
           PRGNAM: ${{ matrix.package.prgnam }}
         run: |
           set -euo pipefail
-          upstream_dir="$RUNNER_TEMP/upstream"
-          scripts/upstream-checkout.sh "$upstream_dir"
           src="sbo/${CATEGORY}/${PRGNAM}"
           cp "$src/${PRGNAM}.info" "$src/${PRGNAM}.SlackBuild" \
-            "$upstream_dir/${CATEGORY}/${PRGNAM}/"
+            "upstream/${CATEGORY}/${PRGNAM}/"
 
       - name: Pull build image
         env:
@@ -84,7 +93,6 @@ jobs:
           CATEGORY: ${{ matrix.package.category }}
           PRGNAM: ${{ matrix.package.prgnam }}
           IMAGE: ${{ steps.meta.outputs.image }}
-          UPSTREAM_DIR: ${{ runner.temp }}/upstream
         run: |
           set -euo pipefail
           mkdir -p out
@@ -93,7 +101,7 @@ jobs:
           # selected by image/sbopkg.conf mounted as sbopkg's per-user conf,
           # which both sbopkg and sqg source after the system conf.
           docker run --rm \
-            -v "$UPSTREAM_DIR:/var/lib/sbopkg/local/local" \
+            -v "$PWD/upstream:/var/lib/sbopkg/local/local" \
             -w /var/lib/sbopkg/local/local \
             -v "$PWD/scripts/check-build.sh:/check-build.sh:ro" \
             -v "$PWD/image/sbopkg.conf:/root/.sbopkg.conf:ro" \
