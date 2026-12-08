@@ -90,7 +90,8 @@ jobs:
           fi
 
           workdir="$(mktemp -d -p "$RUNNER_TEMP")"
-          scripts/upstream-checkout.sh "$workdir/upstream"
+          upstream_dir="$workdir/upstream"
+          scripts/upstream-checkout.sh "$upstream_dir"
 
           # The push below is from a shallow clone, so its parent commit has
           # to exist on the fork. Syncing after the clone guarantees the fork
@@ -98,7 +99,7 @@ jobs:
           gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
           fresh_dir="$workdir/fresh"
-          scripts/regenerate-package.sh "$prgnam" "$version" "$workdir/upstream" "$fresh_dir"
+          scripts/regenerate-package.sh "$prgnam" "$version" "$upstream_dir" "$fresh_dir"
 
           drifted=false
           for f in "${PRGNAM}.info" "${PRGNAM}.SlackBuild"; do
@@ -108,13 +109,13 @@ jobs:
             fi
           done
 
-          cp "$fresh_dir/${PRGNAM}.info" "$fresh_dir/${PRGNAM}.SlackBuild" "$workdir/upstream/${CATEGORY}/${PRGNAM}/"
+          cp "$fresh_dir/${PRGNAM}.info" "$fresh_dir/${PRGNAM}.SlackBuild" "$upstream_dir/${CATEGORY}/${PRGNAM}/"
 
           commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
           branch="${PRGNAM}/${version}"
           fork_url="https://x-access-token:${SBO_SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
           (
-            cd "$workdir/upstream"
+            cd "$upstream_dir"
             git checkout --quiet -b "$branch"
             git add "${CATEGORY}/${PRGNAM}"
             git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \

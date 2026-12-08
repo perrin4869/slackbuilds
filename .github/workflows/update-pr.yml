@@ -41,9 +41,10 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
-          scripts/upstream-checkout.sh "$RUNNER_TEMP/upstream"
+          upstream_dir="$RUNNER_TEMP/upstream"
           staged="$(mktemp -d -p "$RUNNER_TEMP")"
-          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" "$RUNNER_TEMP/upstream" "$staged"
+          scripts/upstream-checkout.sh "$upstream_dir"
+          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" "$upstream_dir" "$staged"
 
           # Install aside from the generation, so a failure leaves the tracked
           # copy untouched; add-paths below picks up only these two files.
