@@ -56,9 +56,9 @@ jobs:
             status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
-            [ "$status" = NEEDS_UPDATE ] && entry="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
-              || entry=""
-            echo "matrix=$(printf '%s' "$entry" | jq -sc .)" >> "$GITHUB_OUTPUT"
+            printf 'matrix=[%s]\n' \
+              "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
+              >> "$GITHUB_OUTPUT"
             exit 0
           done
 
