@@ -45,36 +45,29 @@ jobs:
             *) host= ;;
           esac
 
-          matched=false
           for conf in packages/*.conf; do
             load_package_conf "$conf"
-            if [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ]; then
-              matched=true
-              break
+            [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
+
+            [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
+            latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+            summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+            tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+            summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+              >> "$GITHUB_STEP_SUMMARY"
+            entry=""
+            if [ "$status" = NEEDS_UPDATE ]; then
+              entry="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"
             fi
+            echo "matrix=$(printf '%s' "$entry" | jq -sc .)" >> "$GITHUB_OUTPUT"
+            exit 0
           done
 
-          if [ "$matched" = false ]; then
-            log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
-            printf '## Release webhook\n\nNo tracked package matches that project.\n' \
-              >> "$GITHUB_STEP_SUMMARY"
-            echo "matrix=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # The loop stopped on the match, so its conf is still loaded.
-          [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
-          latest="$(extract_version "$VERSION" "$TAG_REGEX")"
-          summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
-          tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
-          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
-          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+          log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
+          printf '## Release webhook\n\nNo tracked package matches that project.\n' \
             >> "$GITHUB_STEP_SUMMARY"
-          entry=""
-          if [ "$status" = NEEDS_UPDATE ]; then
-            entry="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"
-          fi
-          echo "matrix=$(printf '%s' "$entry" | jq -sc .)" >> "$GITHUB_OUTPUT"
+          echo "matrix=[]" >> "$GITHUB_OUTPUT"
 
   update-pr:
     needs: webhook
