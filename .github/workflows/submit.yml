@@ -90,7 +90,6 @@ jobs:
           fi
 
           workdir="$(mktemp -d -p "$RUNNER_TEMP")"
-          trap 'rm -rf "$workdir"' EXIT
           scripts/upstream-checkout.sh "$workdir/upstream"
 
           # The push below is from a shallow clone, so its parent commit has

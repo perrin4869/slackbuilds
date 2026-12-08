@@ -43,7 +43,6 @@ jobs:
           SBO_FORK="$(sbo_fork)"
           scripts/upstream-checkout.sh "$RUNNER_TEMP/upstream"
           staged="$(mktemp -d -p "$RUNNER_TEMP")"
-          trap 'rm -rf "$staged"' EXIT
           scripts/regenerate-package.sh "$PRGNAM" "$VERSION" "$RUNNER_TEMP/upstream" "$staged"
 
           # Install aside from the generation, so a failure leaves the tracked
