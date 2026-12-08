@@ -89,7 +89,7 @@ jobs:
             exit 0
           fi
 
-          workdir="$(mktemp -d)"
+          workdir="$(mktemp -d -p "$RUNNER_TEMP")"
           trap 'rm -rf "$workdir"' EXIT
           scripts/upstream-checkout.sh "$workdir/upstream"
 
