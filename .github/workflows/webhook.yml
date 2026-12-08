@@ -49,7 +49,6 @@ jobs:
             load_package_conf "$conf"
             [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
 
-            [ "$POLL" != 1 ] || die "$PRGNAM: POLL=1 has no webhook"
             latest="$(extract_version "$VERSION" "$TAG_REGEX")"
             summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
             tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"

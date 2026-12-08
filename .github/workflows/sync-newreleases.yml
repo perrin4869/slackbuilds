@@ -74,8 +74,8 @@ jobs:
               log "$PRGNAM: frozen, not tracking on newreleases.io"
               exit 0
             fi
-            if [ "$POLL" = 1 ]; then
-              log "$PRGNAM: POLL=1, no webhook option - not tracking on newreleases.io"
+            if [ -n "$NVCHECKER_URL" ]; then
+              log "$PRGNAM: no tag API to watch - not tracking on newreleases.io"
               exit 0
             fi
             if [[ "$SOURCE" != https://github.com/* ]]; then

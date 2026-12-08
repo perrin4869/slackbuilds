@@ -51,7 +51,7 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 | `STRATEGY` | `tarball` (default) or `rust` (regenerates the crate list). |
 | `X86_64_ONLY=1` | Writes `DOWNLOAD_x86_64` instead of `DOWNLOAD`. |
 | `CHECK_IMAGE` | Image variant for `check.yml` (`rust-opt`, `google-go-lang`). |
-| `POLL=1` | For hosts with no API: checked weekly with nvchecker's `regex` source on `NVCHECKER_URL`/`NVCHECKER_REGEX`. |
+| `NVCHECKER_URL`, `NVCHECKER_REGEX` | Required when `SOURCE` is not `github.com`/`codeberg.org`: the page to scrape and the regex whose capture group is the version. |
 | `FROZEN=1`, `FROZEN_REASON` | Never opens a PR; the run summary still reports how far behind it is. |
 
 ## Detection
@@ -60,10 +60,10 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
   [newreleases.io](https://newreleases.io/) webhook. The package is the one
   whose `SOURCE` is the payload's `project` on its `provider` (`github` or
   `codeberg`), and the payload's `version` is the candidate version.
-- `poll.yml` checks `POLL=1` packages weekly with
+- `poll.yml` checks the packages whose host has no tag API weekly with
   [nvchecker](https://github.com/lilydjwg/nvchecker), or any single package
   by hand.
-- `sync-newreleases.yml` adds every non-`POLL`, non-`FROZEN` GitHub package to
+- `sync-newreleases.yml` adds every non-`FROZEN` GitHub package to
   newreleases.io when `packages/*.conf` changes on master.
 
 Each package has one update branch, `update/<prgnam>`. A newer release

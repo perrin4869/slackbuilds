@@ -3,12 +3,13 @@ name: Poll for updates
 
 on:
   schedule:
-    # POLL=1 packages live on hosts with no API to watch (hg.sr.ht, cgit).
+    # Packages whose host has no tag API (hg.sr.ht, cgit) are the ones a
+    # cron has to scan; the others are covered by webhooks.
     - cron: '35 7 * * 1'
   workflow_dispatch:
     inputs:
       package:
-        description: 'Package to check (PRGNAM), any package. Empty checks every POLL=1 package.'
+        description: 'Package to check (PRGNAM), any package. Empty checks every package with no tag API.'
         required: false
 
 concurrency:
@@ -39,13 +40,13 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
 
-          # One named package on a manual run, otherwise every package whose
-          # source has no webhook to watch it.
-          if [ -n "$PACKAGE" ]; then
+          # One named package on a manual run, otherwise every package on a
+          # host with no tag API - the ones nothing else checks.
+          if [ -n "${PACKAGE:-}" ]; then
             confs=("packages/${PACKAGE}.conf")
             [ -f "${confs[0]}" ] || die "no such package: $PACKAGE"
           else
-            mapfile -t confs < <(grep -l '^POLL=1$' packages/*.conf)
+            mapfile -t confs < <(grep -l '^NVCHECKER_URL=' packages/*.conf)
           fi
 
           summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
@@ -57,7 +58,7 @@ jobs:
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
-              latest="$(scripts/resolve-version.sh "$POLL" "$SOURCE" "$TAG_REGEX" \
+              latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" \
                 "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"

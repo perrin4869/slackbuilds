@@ -26,7 +26,7 @@ die() {
 load_package_conf() {
     local conf="$1"
     # shellcheck disable=SC2034 # some fields are read by the caller (CHECK_IMAGE)
-    CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' POLL=0 NVCHECKER_URL='' NVCHECKER_REGEX='' \
+    CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' NVCHECKER_URL='' NVCHECKER_REGEX='' \
         STRATEGY=tarball DOWNLOAD_URL='' X86_64_ONLY=0 FROZEN=0 FROZEN_REASON='' \
         CHECK_IMAGE=''
     # shellcheck disable=SC1090
@@ -34,12 +34,17 @@ load_package_conf() {
     [ -n "$PRGNAM" ] || die "$conf: PRGNAM not set"
     [ -n "$CATEGORY" ] || die "$conf: CATEGORY not set"
     [ -n "$SOURCE" ] || die "$conf: SOURCE not set"
-    if [ "$POLL" = 1 ]; then
-        [ -n "$NVCHECKER_URL" ] || die "$conf: POLL=1 but NVCHECKER_URL not set"
-        [ -n "$NVCHECKER_REGEX" ] || die "$conf: POLL=1 but NVCHECKER_REGEX not set"
-    else
-        [ -n "$TAG_REGEX" ] || die "$conf: TAG_REGEX not set"
-    fi
+    # Which check a package gets follows its host: github and codeberg have a
+    # tag API, anything else has to be scraped from a page.
+    case "$SOURCE" in
+        https://github.com/* | https://codeberg.org/*)
+            [ -n "$TAG_REGEX" ] || die "$conf: TAG_REGEX not set"
+            ;;
+        *)
+            [ -n "$NVCHECKER_URL" ] || die "$conf: SOURCE=$SOURCE has no API to check, so NVCHECKER_URL must be set"
+            [ -n "$NVCHECKER_REGEX" ] || die "$conf: NVCHECKER_REGEX not set"
+            ;;
+    esac
 }
 
 check_image() {
