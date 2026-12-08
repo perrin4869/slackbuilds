@@ -18,15 +18,11 @@ sqg -p "${PRGNAM}"
 # With both a queue and a package named PRGNAM, sbopkg asks which one is
 # meant and hangs without a tty; .sqf disambiguates. sqg only writes a queue
 # when REQUIRES is non-empty.
-if [ -f "/var/lib/sbopkg/queues/${PRGNAM}.sqf" ]; then
-    BUILD_TARGET="${PRGNAM}.sqf"
-else
-    BUILD_TARGET="${PRGNAM}"
-fi
+[ -f "/var/lib/sbopkg/queues/${PRGNAM}.sqf" ] && target="${PRGNAM}.sqf" || target="${PRGNAM}"
 
 # -k skips dependencies that are already installed.
 log="$(mktemp)"
-sbopkg -B -e stop -k -i "$BUILD_TARGET" 2>&1 | tee "$log"
+sbopkg -B -e stop -k -i "$target" 2>&1 | tee "$log"
 
 # sbopkg exits 0 even when the build fails, so go by what it reports: a
 # "Built package: <file>" line per package in the queue, dependencies first.
