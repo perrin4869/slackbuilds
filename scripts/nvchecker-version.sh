@@ -79,12 +79,18 @@ esac
 # {}, and its only consumer is the verbose old -> new diff, which we never ask
 # for. Seeded so the workdir isn't a special case.
 echo '{}' > "$workdir/old.json"
-nvchecker -l warning -c "$config" >&2 || log "warn: nvchecker failed"
-raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true)"
+nvchecker -l warning -c "$config" >&2 || die "$mode: nvchecker failed"
+[ -f "$workdir/new.json" ] || die "$mode: nvchecker wrote no version file"
+raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json")" || die "$mode: unreadable version file"
+[ -n "$raw" ] || die "$mode: no version resolved"
 
 # include_regex only filters tags, so scm and git need group 1 extracted here;
 # the regex source returns it already.
 case "$mode" in
-    scm | git) extract_version "$raw" "$regex" ;;
+    scm | git)
+        version="$(extract_version "$raw" "$regex")"
+        [ -n "$version" ] || die "$mode: '$raw' gives no capture group of $regex"
+        printf '%s\n' "$version"
+        ;;
     *) printf '%s\n' "$raw" ;;
 esac

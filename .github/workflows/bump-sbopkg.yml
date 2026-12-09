@@ -33,8 +33,9 @@ jobs:
           current="$(sed -n 's/^ARG SBOPKG_VERSION="\(.*\)"$/\1/p' image/Dockerfile)"
           [ -n "$current" ] || die "couldn't find ARG SBOPKG_VERSION=\"...\" in image/Dockerfile"
 
-          latest="$(scripts/nvchecker-version.sh scm github sbopkg/sbopkg '^([0-9]+\.[0-9]+\.[0-9]+)$')"
-          if [ -z "$latest" ] || ! version_gt "$latest" "$current"; then
+          latest="$(scripts/nvchecker-version.sh scm github sbopkg/sbopkg '^([0-9]+\.[0-9]+\.[0-9]+)$')" \
+            || die "could not resolve sbopkg's latest version"
+          if ! version_gt "$latest" "$current"; then
             echo "up to date: $current"
             exit 0
           fi
