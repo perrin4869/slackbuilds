@@ -16,12 +16,16 @@ set -euo pipefail
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
 usage="usage: $0 <category> <prgnam> <tracked> <candidate> <frozen>"
+# Missing arguments mean a malformed call, so they reprint the usage line;
+# empty values mean the caller handed over nothing useful, which needs saying
+# in words (bash's :? would prefix any message with the parameter index).
 category="${1:?$usage}"
 prgnam="${2:?$usage}"
-tracked="${3:?$usage}"
+tracked="${3-}"
 latest="${4-}"
 frozen="${5:?$usage}"
 
+[ -n "$tracked" ] || die "$prgnam: empty tracked version - check the .info"
 [ -n "$latest" ] || die "$prgnam: empty candidate version - resolve it before calling"
 
 if [ "$frozen" = 1 ]; then
