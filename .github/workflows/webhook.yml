@@ -49,8 +49,16 @@ jobs:
             [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
 
             latest="$(extract_version "$VERSION" "$TAG_REGEX")"
-            [ -n "$latest" ] || log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX, so no update will be proposed"
             summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$latest" ]; then
+              # Not a version we track: report it rather than asking
+              # check-package about an empty candidate.
+              log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
+              summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
+                >> "$GITHUB_STEP_SUMMARY"
+              echo "matrix=[]" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
             status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \

@@ -61,6 +61,7 @@ jobs:
               [ -n "${PACKAGE:-}" ] || needs_polling "$SOURCE" || exit 0
               latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" "$NVCHECKER_REGEX")" \
                 || die "$PRGNAM: could not resolve a version"
+              [ -n "$latest" ] || die "$PRGNAM: resolved no version"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")" \
                 || die "$PRGNAM: check-package failed"

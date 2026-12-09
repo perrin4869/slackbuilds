@@ -1,12 +1,13 @@
 #!/bin/bash
 # Decide what the pipeline should do about a candidate version of one package:
-# prints NEEDS_UPDATE, UP_TO_DATE, FROZEN or UNRESOLVED. Diagnostics go to
-# stderr, so stdout is only ever the verdict.
+# prints NEEDS_UPDATE, UP_TO_DATE or FROZEN. Diagnostics go to stderr, so
+# stdout is only ever the verdict.
 #
 # Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen>
 #
 #   tracked    VERSION of this repo's copy of the package
-#   candidate  resolved version, or empty if nothing was resolved
+#   candidate  resolved version; resolving is the caller's job, so an empty
+#              one here is a bug and dies
 #   frozen     the conf's FROZEN flag (1 or 0)
 
 set -euo pipefail
@@ -21,13 +22,10 @@ tracked="${3:?$usage}"
 latest="${4-}"
 frozen="${5:?$usage}"
 
+[ -n "$latest" ] || die "$prgnam: empty candidate version - resolve it before calling"
+
 if [ "$frozen" = 1 ]; then
     printf 'FROZEN\n'
-    exit 0
-fi
-
-if [ -z "$latest" ]; then
-    printf 'UNRESOLVED\n'
     exit 0
 fi
 
