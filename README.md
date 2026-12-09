@@ -65,8 +65,10 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
   by hand. A host with a tag API is resolved through it (`github`/`gitea`
   sources), another git host through its own tags (`git` source), and a host
   with neither by scraping (`regex` source).
-- `sync-newreleases.yml` adds every non-`FROZEN` GitHub package to
-  newreleases.io when `packages/*.conf` changes on master.
+- `sync-newreleases.yml` reconciles newreleases.io with `packages/*.conf` when
+  it changes on master: a GitHub package that is not `FROZEN` is added (and its
+  webhook attached), and a project for a package that is `FROZEN` or no longer
+  GitHub-hosted is removed.
 
 Each package has one update branch, `update/<prgnam>`. A newer release
 updates the open PR instead of opening another one.
