@@ -16,7 +16,8 @@ set -euo pipefail
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
-mode="${1:?usage: $0 scm <kind> <repo> <regex> [host] | regex <url> <regex>}"
+usage="usage: $0 scm <kind> <repo> <regex> [host] | git <url> <regex> | regex <url> <regex>"
+mode="${1:?$usage}"
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 config="$workdir/config.toml"
@@ -69,7 +70,7 @@ EOF
         [ "$kind" != github ] || [ -z "${GH_TOKEN:-}" ] || printf 'token = "%s"\n' "$GH_TOKEN" >> "$config"
         ;;
     *)
-        die "unknown mode: $mode"
+        die "unknown mode: $mode ($usage)"
         ;;
 esac
 
