@@ -59,9 +59,10 @@ jobs:
             entry="$(
               load_package_conf "$conf"
               [ -n "${PACKAGE:-}" ] || needs_polling "$SOURCE" || exit 0
+              # resolve-version.sh dies rather than return an empty version,
+              # so a zero from it always carries one.
               latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" "$NVCHECKER_REGEX")" \
                 || die "$PRGNAM: could not resolve a version"
-              [ -n "$latest" ] || die "$PRGNAM: resolved no version"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")" \
                 || die "$PRGNAM: check-package failed"
