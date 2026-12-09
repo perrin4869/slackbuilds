@@ -25,8 +25,11 @@ else
         https://github.com/*)
             "$SCRIPT_DIR/nvchecker-version.sh" scm github "${source#https://github.com/}" "$tag_regex"
             ;;
-        *)
+        https://codeberg.org/*)
             "$SCRIPT_DIR/nvchecker-version.sh" scm gitea "${source#https://codeberg.org/}" "$tag_regex" codeberg.org
+            ;;
+        *)
+            die "no tag API resolver for SOURCE=$source"
             ;;
     esac
 fi
