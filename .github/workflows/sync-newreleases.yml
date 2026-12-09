@@ -74,10 +74,6 @@ jobs:
               log "$PRGNAM: frozen, not tracking on newreleases.io"
               exit 0
             fi
-            if [ -n "$NVCHECKER_URL" ]; then
-              log "$PRGNAM: no tag API to watch - not tracking on newreleases.io"
-              exit 0
-            fi
             if [[ "$SOURCE" != https://github.com/* ]]; then
               log "$PRGNAM: SOURCE=$SOURCE not supported by newreleases.io sync (only github.com currently)"
               exit 0

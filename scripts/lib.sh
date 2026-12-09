@@ -34,17 +34,10 @@ load_package_conf() {
     [ -n "$PRGNAM" ] || die "$conf: PRGNAM not set"
     [ -n "$CATEGORY" ] || die "$conf: CATEGORY not set"
     [ -n "$SOURCE" ] || die "$conf: SOURCE not set"
-    # Which check a package gets follows its host: github and codeberg have a
-    # tag API, anything else has to be scraped from a page.
-    case "$SOURCE" in
-        https://github.com/* | https://codeberg.org/*)
-            [ -n "$TAG_REGEX" ] || die "$conf: TAG_REGEX not set"
-            ;;
-        *)
-            [ -n "$NVCHECKER_URL" ] || die "$conf: SOURCE=$SOURCE has no API to check, so NVCHECKER_URL must be set"
-            [ -n "$NVCHECKER_REGEX" ] || die "$conf: NVCHECKER_REGEX not set"
-            ;;
-    esac
+    # NVCHECKER_REGEX switches the package to scraping a page; without it the
+    # version comes from a tag list (a host API, or the repository's own tags),
+    # so TAG_REGEX is what is needed.
+    [ -n "$TAG_REGEX" ] || [ -n "$NVCHECKER_REGEX" ] || die "$conf: neither TAG_REGEX nor NVCHECKER_REGEX set"
 }
 
 check_image() {
@@ -84,3 +77,12 @@ extract_version() {
 }
 
 # --- detection --------------------------------------------------------
+
+# True when the host has no tag API to watch, i.e. the package needs the
+# weekly scan. Takes a SOURCE URL, defaulting to the loaded package's.
+needs_polling() {
+    case "${1:-${SOURCE:-}}" in
+        https://github.com/* | https://codeberg.org/*) return 1 ;;
+        *) return 0 ;;
+    esac
+}

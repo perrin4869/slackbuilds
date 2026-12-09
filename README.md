@@ -46,12 +46,13 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 |---|---|
 | `CATEGORY`, `PRGNAM` | As upstream. |
 | `SOURCE` | Repository URL. For `github.com`/`codeberg.org` it also selects the version check. |
-| `TAG_REGEX` | Anchored ERE; capture group 1 is the version. Filters out test tags, backports and the like. |
+| `TAG_REGEX` | Anchored ERE matched against each tag; capture group 1 is the version. Filters out test tags, backports and the like. |
 | `DOWNLOAD_URL` | Source URL with `%VERSION%`. |
 | `STRATEGY` | `tarball` (default) or `rust` (regenerates the crate list). |
 | `X86_64_ONLY=1` | Writes `DOWNLOAD_x86_64` instead of `DOWNLOAD`. |
 | `CHECK_IMAGE` | Image variant for `check.yml` (`rust-opt`, `google-go-lang`). |
-| `NVCHECKER_URL`, `NVCHECKER_REGEX` | Required when `SOURCE` is not `github.com`/`codeberg.org`: the page to scrape and the regex whose capture group is the version. |
+| `NVCHECKER_REGEX` | Set when the host has no tag list to read - `wofi`'s hg.sr.ht serves no `/json-tags`. The page below is scraped and this regex's capture group is the version. |
+| `NVCHECKER_URL` | Only to scrape something other than `SOURCE`. |
 | `FROZEN=1`, `FROZEN_REASON` | Never opens a PR; the run summary still reports how far behind it is. |
 
 ## Detection
@@ -62,7 +63,9 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
   `codeberg`), and the payload's `version` is the candidate version.
 - `poll.yml` checks the packages whose host has no tag API weekly with
   [nvchecker](https://github.com/lilydjwg/nvchecker), or any single package
-  by hand.
+  by hand. A host with a tag API is resolved through it (`github`/`gitea`
+  sources), another git host through its own tags (`git` source), and a host
+  with neither by scraping (`regex` source).
 - `sync-newreleases.yml` adds every non-`FROZEN` GitHub package to
   newreleases.io when `packages/*.conf` changes on master.
 

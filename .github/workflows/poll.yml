@@ -3,8 +3,8 @@ name: Poll for updates
 
 on:
   schedule:
-    # Packages whose host has no tag API (hg.sr.ht, cgit) are the ones a
-    # cron has to scan; the others are covered by webhooks.
+    # Only the packages whose host has no tag API (hg.sr.ht, cgit) are
+    # scanned here; the others are covered by webhooks.
     - cron: '35 7 * * 1'
   workflow_dispatch:
     inputs:
@@ -40,13 +40,13 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
 
-          # One named package on a manual run, otherwise every package on a
-          # host with no tag API - the ones nothing else checks.
+          # One named package on a manual run, otherwise every package; the
+          # ones with a tag API are skipped below, since webhooks cover them.
           if [ -n "${PACKAGE:-}" ]; then
             confs=("packages/${PACKAGE}.conf")
             [ -f "${confs[0]}" ] || die "no such package: $PACKAGE"
           else
-            mapfile -t confs < <(grep -l '^NVCHECKER_URL=' packages/*.conf)
+            confs=(packages/*.conf)
           fi
 
           summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
@@ -58,6 +58,7 @@ jobs:
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
+              [ -n "${PACKAGE:-}" ] || needs_polling || exit 0
               latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" \
                 "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
