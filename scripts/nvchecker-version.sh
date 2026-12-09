@@ -82,7 +82,9 @@ echo '{}' > "$workdir/old.json"
 nvchecker -l warning -c "$config" >&2 || die "$mode: nvchecker failed"
 [ -f "$workdir/new.json" ] || die "$mode: nvchecker wrote no version file"
 raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json")" || die "$mode: unreadable version file"
-[ -n "$raw" ] || die "$mode: no version resolved"
+# Not just empty: whitespace-only would print, survive the caller's own
+# emptiness test, and be compared as if it were a version.
+[[ "$raw" == *[![:space:]]* ]] || die "$mode: no version resolved"
 
 # include_regex only filters tags, so scm and git need group 1 extracted here;
 # the regex source returns it already.
