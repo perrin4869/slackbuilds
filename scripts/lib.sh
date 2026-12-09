@@ -79,9 +79,11 @@ extract_version() {
 # --- detection --------------------------------------------------------
 
 # True when the host has no tag API to watch, i.e. the package needs the
-# weekly scan. Takes a SOURCE URL, defaulting to the loaded package's.
+# weekly scan.
+# Usage: needs_polling <source-url>
 needs_polling() {
-    case "${1:-${SOURCE:-}}" in
+    local url="${1:?source url required}"
+    case "$url" in
         https://github.com/* | https://codeberg.org/*) return 1 ;;
         *) return 0 ;;
     esac
