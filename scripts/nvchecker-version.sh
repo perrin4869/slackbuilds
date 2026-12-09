@@ -74,6 +74,10 @@ EOF
         ;;
 esac
 
+# The oldver/newver keys are load-bearing (nvchecker writes a version file only
+# when both are set); the file oldver points at is not - a missing one reads as
+# {}, and its only consumer is the verbose old -> new diff, which we never ask
+# for. Seeded so the workdir isn't a special case.
 echo '{}' > "$workdir/old.json"
 nvchecker -l warning -c "$config" >&2 || log "warn: nvchecker failed"
 raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true)"
