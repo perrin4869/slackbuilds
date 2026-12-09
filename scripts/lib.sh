@@ -26,7 +26,7 @@ die() {
 load_package_conf() {
     local conf="$1"
     # shellcheck disable=SC2034 # some fields are read by the caller (CHECK_IMAGE)
-    CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' NVCHECKER_URL='' NVCHECKER_REGEX='' \
+    CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' NVCHECKER_REGEX='' \
         STRATEGY=tarball DOWNLOAD_URL='' X86_64_ONLY=0 FROZEN=0 FROZEN_REASON='' \
         CHECK_IMAGE=''
     # shellcheck disable=SC1090

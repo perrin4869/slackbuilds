@@ -59,8 +59,7 @@ jobs:
             entry="$(
               load_package_conf "$conf"
               [ -n "${PACKAGE:-}" ] || needs_polling || exit 0
-              latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" \
-                "$NVCHECKER_URL" "$NVCHECKER_REGEX")"
+              latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" "$NVCHECKER_REGEX")"
               tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \

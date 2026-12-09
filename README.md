@@ -52,7 +52,6 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 | `X86_64_ONLY=1` | Writes `DOWNLOAD_x86_64` instead of `DOWNLOAD`. |
 | `CHECK_IMAGE` | Image variant for `check.yml` (`rust-opt`, `google-go-lang`). |
 | `NVCHECKER_REGEX` | Set when the host has no tag list to read - `wofi`'s hg.sr.ht serves no `/json-tags`. The page below is scraped and this regex's capture group is the version. |
-| `NVCHECKER_URL` | Only to scrape something other than `SOURCE`. |
 | `FROZEN=1`, `FROZEN_REASON` | Never opens a PR; the run summary still reports how far behind it is. |
 
 ## Detection
