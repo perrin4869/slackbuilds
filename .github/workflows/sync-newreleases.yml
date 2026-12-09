@@ -24,7 +24,6 @@ jobs:
   sync:
     name: Reconcile tracked projects with packages/*.conf
     runs-on: ubuntu-26.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 
@@ -138,5 +137,5 @@ jobs:
           done
 
           if [ -n "$failed" ]; then
-            die "sync failed for:$failed(see warnings above)"
+            die "sync failed for ${failed% } (see warnings above)"
           fi

@@ -60,20 +60,31 @@ version_gt() {
 
 # --- upstream fetch -------------------------------------------------
 
-# VERSION of a package upstream, or nothing if it isn't there.
+# VERSION of a package upstream, or nothing if it isn't there. Any other API
+# failure (rate limit, bad token, network) dies instead of reading as absent.
 # Usage: upstream_version <category> <prgnam>
 upstream_version() {
-    local category="$1" prgnam="$2"
-    gh api "repos/${UPSTREAM}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
-        -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true
+    local category="$1" prgnam="$2" body
+    if body="$(gh api "repos/${UPSTREAM}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
+        -H 'Accept: application/vnd.github.raw' 2>&1)"; then
+        printf '%s\n' "$body" | info_get - VERSION
+        return 0
+    fi
+    case "$body" in
+        *"Not Found (HTTP 404)"*) return 0 ;;
+        *) die "gh api could not read ${category}/${prgnam} upstream: ${body//$'\n'/ }" ;;
+    esac
 }
 
 # --- version resolution ---------------------------------------------
 
-# Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match.
+# Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match,
+# and nothing if the regex has no group. bash's own matching, so the regex is
+# never re-quoted into a sed expression (where a "/" or no group would break).
 extract_version() {
     local tag="$1" regex="$2"
-    printf '%s' "$tag" | grep -E "$regex" | sed -E "s/$regex/\\1/" || true
+    [[ "$tag" =~ $regex ]] || return 0
+    printf '%s\n' "${BASH_REMATCH[1]:-}"
 }
 
 # --- detection --------------------------------------------------------

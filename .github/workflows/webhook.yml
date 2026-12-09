@@ -38,7 +38,6 @@ jobs:
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"
 
-
           case "$PROVIDER" in
             github) host=https://github.com ;;
             codeberg) host=https://codeberg.org ;;
@@ -50,6 +49,7 @@ jobs:
             [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
 
             latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+            [ -n "$latest" ] || log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX, so no update will be proposed"
             summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
             tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
             status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"

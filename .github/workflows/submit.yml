@@ -94,7 +94,8 @@ jobs:
           load_package_conf "packages/${prgnam}.conf"
 
           current="$(upstream_version "$CATEGORY" "$PRGNAM")"
-          if [ -n "$current" ] && ! version_gt "$version" "$current"; then
+          [ -n "$current" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream (moved or renamed?)"
+          if ! version_gt "$version" "$current"; then
             log "$PRGNAM: upstream already ships $current (>= $version), skipping"
             echo "result=SKIPPED $PRGNAM already-shipped $current" >> "$GITHUB_OUTPUT"
             exit 0
