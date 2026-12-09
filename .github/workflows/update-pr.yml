@@ -54,6 +54,18 @@ jobs:
           SBO_FORK="$(sbo_fork)"
           scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "sbo/${CATEGORY}/${PRGNAM}"
 
+          # Record what upstream looked like when this was generated, so
+          # submit.yml can tell whether the package changed under the review
+          # between this PR opening and it being merged.
+          base="$(git -C upstream rev-parse HEAD)"
+          conf="packages/${PRGNAM}.conf"
+          if grep -q '^BASE_COMMIT=' "$conf"; then
+            sed -i "s|^BASE_COMMIT=.*|BASE_COMMIT=${base}|" "$conf"
+          else
+            printf '%s\n' "# Upstream commit this package was last regenerated from." \
+              "BASE_COMMIT=${base}" >> "$conf"
+          fi
+
           cat > /tmp/pr-body.md << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
 
@@ -78,3 +90,4 @@ jobs:
           add-paths: |
             sbo/${{ inputs.category }}/${{ inputs.prgnam }}/${{ inputs.prgnam }}.info
             sbo/${{ inputs.category }}/${{ inputs.prgnam }}/${{ inputs.prgnam }}.SlackBuild
+            packages/${{ inputs.prgnam }}.conf

@@ -28,7 +28,7 @@ load_package_conf() {
     # shellcheck disable=SC2034 # some fields are read by the caller (CHECK_IMAGE)
     CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' NVCHECKER_REGEX='' \
         STRATEGY=tarball DOWNLOAD_URL='' X86_64_ONLY=0 FROZEN=0 FROZEN_REASON='' \
-        CHECK_IMAGE=''
+        CHECK_IMAGE='' BASE_COMMIT=''
     # shellcheck disable=SC1090
     source "$conf"
     [ -n "$PRGNAM" ] || die "$conf: PRGNAM not set"
