@@ -63,6 +63,11 @@ jobs:
             status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
+            if [ "$status" = DRIFTED ]; then
+              echo "matrix=[]" >> "$GITHUB_OUTPUT"
+              echo "::error::$PRGNAM drifted from upstream - see the summary"
+              exit 1
+            fi
             printf 'matrix=[%s]\n' \
               "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
               >> "$GITHUB_OUTPUT"

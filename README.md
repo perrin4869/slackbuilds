@@ -73,6 +73,11 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 Each package has one update branch, `update/<prgnam>`. A newer release
 updates the open PR instead of opening another one.
 
+Nothing but `submit.yml` should move a package upstream, so a package whose
+upstream `VERSION` is ahead of this repo's is reported `DRIFTED` and fails the
+run, with both versions in the log. It blocks nothing else: the other packages
+are still checked in the same run.
+
 newreleases.io webhook payload template:
 
 ```json

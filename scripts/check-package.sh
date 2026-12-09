@@ -1,7 +1,11 @@
 #!/bin/bash
 # Decide what the pipeline should do about a candidate version of one package:
-# prints NEEDS_UPDATE, UP_TO_DATE or FROZEN. Diagnostics go to stderr, so
-# stdout is only ever the verdict.
+# prints NEEDS_UPDATE, UP_TO_DATE, FROZEN or DRIFTED. Diagnostics go to
+# stderr, so stdout is only ever the verdict.
+#
+# DRIFTED means upstream carries a version this repo doesn't: nobody else
+# should be moving our packages, so that stops the pipeline rather than being
+# treated as "already up to date".
 #
 # Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen>
 #
@@ -37,6 +41,12 @@ upstream="$(upstream_version "$category" "$prgnam")"
 if [ -z "$upstream" ]; then
     log "warn: $prgnam: not found at ${category}/${prgnam} upstream (moved/renamed?)"
     upstream="$tracked"
+fi
+
+if version_gt "$upstream" "$tracked"; then
+    log "error: $prgnam: upstream is at $upstream, this repo has $tracked"
+    printf 'DRIFTED\n'
+    exit 0
 fi
 
 if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then

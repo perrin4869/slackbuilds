@@ -55,6 +55,7 @@ jobs:
           # row straight to the summary and, for an update, one matrix object
           # on stdout.
           entries=""
+          drift_file="$(mktemp)"
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
@@ -68,6 +69,7 @@ jobs:
                 || die "$PRGNAM: check-package failed"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
                 >> "$GITHUB_STEP_SUMMARY"
+              [ "$status" = DRIFTED ] && printf '%s\n' "$PRGNAM" >> "$drift_file"
               [ "$status" = NEEDS_UPDATE ] || exit 0
               matrix_entry "$PRGNAM" "$CATEGORY" "$latest"
             )" || {
@@ -79,6 +81,15 @@ jobs:
           done
 
           echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+          # Upstream should never get ahead of this repo: that means someone
+          # else moved a package we submit. Fail loudly rather than report it
+          # as a row nobody reads.
+          if [ -s "$drift_file" ]; then
+            drifted="$(tr '\n' ' ' < "$drift_file")"
+            echo "::error::drifted from upstream: ${drifted% }"
+            die "drifted from upstream: ${drifted% } - see the summary"
+          fi
 
   update-pr:
     needs: poll
