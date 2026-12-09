@@ -82,6 +82,8 @@ echo '{}' > "$workdir/old.json"
 nvchecker -l warning -c "$config" >&2 || log "warn: nvchecker failed"
 raw="$(jq -r '.data.pkg.version // empty' "$workdir/new.json" 2> /dev/null || true)"
 
+# include_regex only filters tags, so scm and git need group 1 extracted here;
+# the regex source returns it already.
 case "$mode" in
     scm | git) extract_version "$raw" "$regex" ;;
     *) printf '%s\n' "$raw" ;;
