@@ -60,19 +60,26 @@ version_gt() {
 
 # --- upstream fetch -------------------------------------------------
 
-# VERSION of a package upstream, or nothing if it isn't there. Any other API
-# failure (rate limit, bad token, network) dies instead of reading as absent.
+# VERSION of a package upstream, or nothing if it isn't there. Any other
+# answer - auth, rate limit, 5xx, or a 200 that isn't a .info - dies rather
+# than reading as absent. The HTTP status comes from --include, which puts it
+# on stdout whether or not gh treats the response as an error.
 # Usage: upstream_version <category> <prgnam>
 upstream_version() {
-    local category="$1" prgnam="$2" body
-    if body="$(gh api "repos/${UPSTREAM}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" \
-        -H 'Accept: application/vnd.github.raw' 2>&1)"; then
-        printf '%s\n' "$body" | info_get - VERSION
-        return 0
-    fi
-    case "$body" in
-        *"Not Found (HTTP 404)"*) return 0 ;;
-        *) die "gh api could not read ${category}/${prgnam} upstream: ${body//$'\n'/ }" ;;
+    local category="$1" prgnam="$2" response status version
+    response="$(gh api --include -H 'Accept: application/vnd.github.raw' \
+        "repos/${UPSTREAM}/contents/${category}/${prgnam}/${prgnam}.info?ref=${UPSTREAM_REF}" 2> /dev/null)" || true
+    status="$(printf '%s\n' "$response" | head -1 | awk '{print $2}')"
+    case "$status" in
+        200)
+            # Headers first, then the file itself after the blank line.
+            version="$(printf '%s\n' "$response" | awk 'seen; /^\r?$/{seen=1}' | info_get - VERSION)"
+            [ -n "$version" ] || die "${category}/${prgnam} upstream: ${prgnam}.info has no VERSION"
+            printf '%s\n' "$version"
+            ;;
+        404) return 0 ;;
+        '') die "gh api got no response for ${category}/${prgnam} upstream" ;;
+        *) die "gh api got HTTP ${status} for ${category}/${prgnam} upstream" ;;
     esac
 }
 
