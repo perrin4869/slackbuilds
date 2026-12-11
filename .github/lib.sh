@@ -22,6 +22,13 @@ summary_row() {
     printf '| %s | %s | %s |\n' "$2" "$1" "$3"
 }
 
+# One entry for the sync matrix: there is no version to bump to, so none.
+# Usage: sync_entry <prgnam> <category>
+sync_entry() {
+    jq -nc --arg prgnam "${1:?prgnam required}" --arg category "${2:?category required}" \
+        '{prgnam: $prgnam, category: $category}'
+}
+
 # One entry for the update-pr matrix.
 # Usage: matrix_entry <prgnam> <category> <version>
 matrix_entry() {

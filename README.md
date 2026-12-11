@@ -73,10 +73,13 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 Each package has one update branch, `update/<prgnam>`. A newer release
 updates the open PR instead of opening another one.
 
-Nothing but `submit.yml` should move a package upstream, so a package whose
-upstream `VERSION` is ahead of this repo's is reported `DRIFTED` and fails the
-run, with both versions in the log. It blocks nothing else: the other packages
-are still checked in the same run.
+Nothing but `submit.yml` should move a package upstream, so upstream being
+ahead of this repo's `VERSION` is reported and acted on. If a newer release
+exists the update PR is generated from upstream anyway, so it carries the
+change; if not, there is nothing to bump to, the package is reported `IMPORT`
+and `update-pr.yml` runs in `mode: sync`, copying upstream's whole package
+directory into `sbo/<category>/<prgnam>/`. Either way the PR gets a comment
+naming both versions, because that notification is how you find out.
 
 newreleases.io webhook payload template:
 

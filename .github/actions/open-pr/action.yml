@@ -32,6 +32,10 @@ inputs:
     description: Assignees
     required: false
     default: ''
+  comment:
+    description: Extra sentence for the notification comment
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -62,6 +66,7 @@ runs:
         PR_OPERATION: ${{ steps.pr.outputs.pull-request-operation }}
         OWNER: ${{ github.repository_owner }}
         WORKFLOW: ${{ github.workflow }}
+        COMMENT: ${{ inputs.comment }}
       run: |
         gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-          --body "@${OWNER} ${PR_OPERATION} by ${WORKFLOW}."
+          --body "@${OWNER} ${PR_OPERATION} by ${WORKFLOW}.${COMMENT:+ $COMMENT}"

@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       matrix: ${{ steps.check.outputs.matrix }}
+      sync: ${{ steps.check.outputs.sync }}
     steps:
       - uses: actions/checkout@v7
 
@@ -52,10 +53,10 @@ jobs:
           summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
 
           # The subshell keeps one bad conf from ending the run. It writes the
-          # row straight to the summary and, for an update, one matrix object
-          # on stdout.
+          # row straight to the summary, one matrix object on stdout for an
+          # update, and one sync object to a file for an import.
           entries=""
-          drift_file="$(mktemp)"
+          sync_file="$(mktemp)"
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
@@ -70,7 +71,7 @@ jobs:
                 || die "$PRGNAM: check-package failed"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
                 >> "$GITHUB_STEP_SUMMARY"
-              [ "$status" = DRIFTED ] && printf '%s\n' "$PRGNAM" >> "$drift_file"
+              [ "$status" = IMPORT ] && sync_entry "$PRGNAM" "$CATEGORY" >> "$sync_file"
               [ "$status" = NEEDS_UPDATE ] || exit 0
               matrix_entry "$PRGNAM" "$CATEGORY" "$latest"
             )" || {
@@ -81,16 +82,10 @@ jobs:
             [ -z "$entry" ] || entries+="$entry"$'\n'
           done
 
-          echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
-
-          # Upstream should never get ahead of this repo: that means someone
-          # else moved a package we submit. Fail loudly rather than report it
-          # as a row nobody reads.
-          if [ -s "$drift_file" ]; then
-            drifted="$(tr '\n' ' ' < "$drift_file")"
-            echo "::error::drifted from upstream: ${drifted% }"
-            die "drifted from upstream: ${drifted% } - see the summary"
-          fi
+          {
+            echo "matrix=$(printf '%s' "$entries" | jq -sc .)"
+            echo "sync=$(jq -s -c . "$sync_file")"
+          } >> "$GITHUB_OUTPUT"
 
   update-pr:
     needs: poll
@@ -104,5 +99,22 @@ jobs:
       prgnam: ${{ matrix.prgnam }}
       category: ${{ matrix.category }}
       version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+
+  # Upstream moved a package and there is no newer release to bump to: import
+  # its copy so this repo tracks what upstream ships.
+  sync:
+    needs: poll
+    if: needs.poll.outputs.sync != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.poll.outputs.sync) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      mode: sync
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
     secrets:
       SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}

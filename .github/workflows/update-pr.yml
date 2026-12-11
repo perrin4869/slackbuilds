@@ -2,10 +2,19 @@
 name: Open update PR
 
 # Reusable workflow so each package runs as its own matrix job.
+#
+# mode=bump regenerates the package files for a new version; mode=sync replaces
+# them with upstream's copy when upstream moved the package and there is no
+# newer release to bump to.
 
 on:
   workflow_call:
     inputs:
+      mode:
+        description: bump (regenerate for a new version) or sync (import upstream's copy)
+        required: false
+        type: string
+        default: bump
       prgnam:
         required: true
         type: string
@@ -13,8 +22,10 @@ on:
         required: true
         type: string
       version:
-        required: true
+        description: Required by mode=bump, ignored by mode=sync
+        required: false
         type: string
+        default: ''
     secrets:
       SBO_UPDATE_PR_TOKEN:
         required: true
@@ -26,7 +37,7 @@ permissions:
 
 jobs:
   open-pr:
-    name: ${{ inputs.prgnam }} -> ${{ inputs.version }}
+    name: ${{ inputs.prgnam }} (${{ inputs.mode }})
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -42,9 +53,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Regenerate package
+      - name: Generate the package files
+        id: gen
         env:
           # Untrusted input: keep in env, see the Security section in README.
+          MODE: ${{ inputs.mode }}
           PRGNAM: ${{ inputs.prgnam }}
           CATEGORY: ${{ inputs.category }}
           VERSION: ${{ inputs.version }}
@@ -52,11 +65,34 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
-          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "sbo/${CATEGORY}/${PRGNAM}"
 
-          # Record what upstream looked like when this was generated, so
-          # submit.yml can tell whether the package changed under the review
-          # between this PR opening and it being merged.
+          pkg_dir="sbo/${CATEGORY}/${PRGNAM}"
+          upstream_info="upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.info"
+          [ -f "$upstream_info" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream"
+          previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
+          current="$(info_get "$upstream_info" VERSION)"
+
+          case "$MODE" in
+            bump)
+              [ -n "$VERSION" ] || die "mode=bump needs a version"
+              scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
+              subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
+              branch="update/${PRGNAM}"
+              ;;
+            sync)
+              # The whole directory, because upstream may have added a patch or
+              # a doinst.sh and this repo should mirror what it ships.
+              rsync -a --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+              subject="sync: ${CATEGORY}/${PRGNAM} to upstream ${current}"
+              branch="sync/${PRGNAM}"
+              ;;
+            *)
+              die "unknown mode: $MODE"
+              ;;
+          esac
+
+          # Record what upstream looked like, so submit.yml can tell whether
+          # the package changed under the review before it is merged.
           base="$(git -C upstream rev-parse HEAD)"
           conf="packages/${PRGNAM}.conf"
           if grep -q '^BASE_COMMIT=' "$conf"; then
@@ -66,7 +102,29 @@ jobs:
               "BASE_COMMIT=${base}" >> "$conf"
           fi
 
-          cat > /tmp/pr-body.md << EOF
+          # Nothing but this pipeline should move a package upstream, so say so
+          # when it happened - in the PR body and in the notification comment.
+          note=""
+          if version_gt "$current" "$previous"; then
+            note="Upstream had moved to ${current} while this repo was at ${previous}"
+            if [ "$MODE" = bump ]; then
+              note+="; the update was generated from upstream, so it carries those changes."
+            else
+              note+=", and there is no newer release, so the package was imported from upstream."
+            fi
+            log "warn: $PRGNAM: $note"
+          fi
+
+          {
+            echo "subject=${subject}"
+            echo "branch=${branch}"
+            echo "comment<<COMMENT_EOF"
+            printf '%s\n' "$note"
+            echo "COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$MODE" = bump ]; then
+            cat > /tmp/pr-body.md << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
 
           Merging submits **Files changed** to
@@ -74,20 +132,30 @@ jobs:
           from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
           \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
           \`submit.yml\` regenerates against a fresh upstream clone at merge time,
-          and notes it on the upstream PR if the result differs.
+          and refuses to submit if upstream moved the package in the meantime.
           EOF
+          else
+            cat > /tmp/pr-body.md << EOF
+          **${CATEGORY}/${PRGNAM}** in this repo is at \`${previous}\`, upstream is at
+          \`${current}\`, and there is no newer release to bump to. This replaces the
+          package's files with upstream's copy verbatim, so the two agree again.
+          EOF
+          fi
+          if [ -n "$note" ]; then
+            printf '\n%s\n' "$note" >> /tmp/pr-body.md
+          fi
 
-      # One branch per package, so a newer version updates the open PR
+      # One branch per package and mode, so a newer run updates the open PR
       # instead of opening another.
       - uses: ./.github/actions/open-pr
         with:
           token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
-          title: "${{ inputs.category }}/${{ inputs.prgnam }}: Updated for version ${{ inputs.version }}"
-          commit-message: "${{ inputs.category }}/${{ inputs.prgnam }}: Updated for version ${{ inputs.version }}"
+          title: ${{ steps.gen.outputs.subject }}
+          commit-message: ${{ steps.gen.outputs.subject }}
           body-path: /tmp/pr-body.md
-          branch: update/${{ inputs.prgnam }}
+          branch: ${{ steps.gen.outputs.branch }}
           assignees: ${{ github.repository_owner }}
+          comment: ${{ steps.gen.outputs.comment }}
           add-paths: |
-            sbo/${{ inputs.category }}/${{ inputs.prgnam }}/${{ inputs.prgnam }}.info
-            sbo/${{ inputs.category }}/${{ inputs.prgnam }}/${{ inputs.prgnam }}.SlackBuild
+            sbo/${{ inputs.category }}/${{ inputs.prgnam }}
             packages/${{ inputs.prgnam }}.conf

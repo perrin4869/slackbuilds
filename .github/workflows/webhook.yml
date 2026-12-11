@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       matrix: ${{ steps.webhook.outputs.matrix }}
+      sync: ${{ steps.webhook.outputs.sync }}
     steps:
       - uses: actions/checkout@v7
 
@@ -64,10 +65,10 @@ jobs:
               "${GITHUB_REPOSITORY:-}")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
-            if [ "$status" = DRIFTED ]; then
+            if [ "$status" = IMPORT ]; then
+              printf 'sync=[%s]\n' "$(sync_entry "$PRGNAM" "$CATEGORY")" >> "$GITHUB_OUTPUT"
               echo "matrix=[]" >> "$GITHUB_OUTPUT"
-              echo "::error::$PRGNAM drifted from upstream - see the summary"
-              exit 1
+              exit 0
             fi
             printf 'matrix=[%s]\n' \
               "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
@@ -92,5 +93,20 @@ jobs:
       prgnam: ${{ matrix.prgnam }}
       category: ${{ matrix.category }}
       version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+
+  sync:
+    needs: webhook
+    if: needs.webhook.outputs.sync != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.webhook.outputs.sync) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      mode: sync
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
     secrets:
       SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
