@@ -60,7 +60,8 @@ jobs:
               exit 0
             fi
             tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
-            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN")"
+            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
+              "${GITHUB_REPOSITORY:-}")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
             if [ "$status" = DRIFTED ]; then

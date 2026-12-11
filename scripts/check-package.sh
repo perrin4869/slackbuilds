@@ -7,19 +7,21 @@
 # should be moving our packages, so that stops the pipeline rather than being
 # treated as "already up to date".
 #
-# Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen>
+# Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen> [repo]
 #
 #   tracked    VERSION of this repo's copy of the package
 #   candidate  resolved version; resolving is the caller's job, so an empty
 #              one here is a bug and dies
 #   frozen     the conf's FROZEN flag (1 or 0)
+#   repo       owner/name holding the update/<prgnam> branches, for the open-PR
+#              check; optional, and outside Actions it comes from gh
 
 set -euo pipefail
 
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
-usage="usage: $0 <category> <prgnam> <tracked> <candidate> <frozen>"
+usage="usage: $0 <category> <prgnam> <tracked> <candidate> <frozen> [repo]"
 # Missing arguments mean a malformed call, so they reprint the usage line;
 # empty values mean the caller handed over nothing useful, which needs saying
 # in words (bash's :? would prefix any message with the parameter index).
@@ -28,6 +30,7 @@ prgnam="${2:?$usage}"
 tracked="${3-}"
 latest="${4-}"
 frozen="${5:?$usage}"
+repo="${6-}"
 
 [ -n "$tracked" ] || die "$prgnam: empty tracked version - check the .info"
 [ -n "$latest" ] || die "$prgnam: empty candidate version - resolve it before calling"
@@ -54,10 +57,9 @@ if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then
     exit 0
 fi
 
-# VERSION on this package's open update PR, or nothing if there is none. Skip
-# the check (with a warning) if the repository cannot be determined - outside
-# Actions that needs a git checkout.
-repo="${GITHUB_REPOSITORY:-}"
+# VERSION on this package's open update PR, or nothing if there is none. The
+# repository comes from the optional argument, or from gh when that is empty;
+# without either the check is skipped with a warning.
 if [ -z "$repo" ]; then
     repo="$(cd "$REPO_ROOT" && gh repo view --json nameWithOwner -q .nameWithOwner 2> /dev/null || true)"
 fi
