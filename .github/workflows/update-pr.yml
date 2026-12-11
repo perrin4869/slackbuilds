@@ -75,6 +75,13 @@ jobs:
           case "$MODE" in
             bump)
               [ -n "$VERSION" ] || die "mode=bump needs a version"
+              # Bring the rest of upstream's directory along - README,
+              # slack-desc, patches - then regenerate the two files this
+              # pipeline owns over the top. Both are excluded from the mirror
+              # so it can never overwrite them, in either direction.
+              rsync -a --delete \
+                --exclude "${PRGNAM}.info" --exclude "${PRGNAM}.SlackBuild" \
+                "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
               scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
               subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
               branch="update/${PRGNAM}"
