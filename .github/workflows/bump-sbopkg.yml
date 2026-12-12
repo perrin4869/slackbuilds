@@ -1,0 +1,56 @@
+---
+name: Bump sbopkg
+
+on:
+  schedule:
+    - cron: '5 7 * * 1'
+  workflow_dispatch: {}
+
+concurrency:
+  group: bump-sbopkg
+  cancel-in-progress: false
+
+jobs:
+  sbopkg:
+    name: sbopkg
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-nvchecker
+
+      - name: Bump SBOPKG_VERSION in Dockerfile
+        id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          current="$(sed -n 's/^ARG SBOPKG_VERSION="\(.*\)"$/\1/p' image/Dockerfile)"
+          [ -n "$current" ] || die "couldn't find ARG SBOPKG_VERSION=\"...\" in image/Dockerfile"
+
+          latest="$(scripts/nvchecker-version.sh scm github sbopkg/sbopkg '^([0-9]+\.[0-9]+\.[0-9]+)$')" \
+            || die "could not resolve sbopkg's latest version"
+          if ! version_gt "$latest" "$current"; then
+            echo "up to date: $current"
+            exit 0
+          fi
+
+          sed -i "s/^ARG SBOPKG_VERSION=\".*\"$/ARG SBOPKG_VERSION=\"${latest}\"/" image/Dockerfile
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Open PR
+        if: steps.bump.outputs.latest != ''
+        uses: ./.github/actions/open-pr
+        with:
+          token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+          title: "Dockerfile: bump sbopkg to ${{ steps.bump.outputs.latest }}"
+          commit-message: "Dockerfile: bump sbopkg to ${{ steps.bump.outputs.latest }}"
+          body: "sbopkg ${{ steps.bump.outputs.latest }} released (was ${{ steps.bump.outputs.current }}). Merging rebuilds the images."
+          branch: image/sbopkg
+          add-paths: image/Dockerfile

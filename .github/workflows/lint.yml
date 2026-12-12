@@ -1,0 +1,81 @@
+---
+name: Lint
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'image/**'
+      - '.github/**'
+      - '.editorconfig'
+      - '.hadolint.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  shfmt:
+    name: shfmt
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: mfinelli/setup-shfmt@v4
+        with:
+          shfmt-version: 3.14.1
+
+      # Style and the ignored directories come from .editorconfig.
+      - run: shfmt -d .
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # The file list is shfmt's: it already selects our shell files from
+      # .editorconfig, including any without a .sh suffix.
+      - uses: mfinelli/setup-shfmt@v4
+        with:
+          shfmt-version: 3.14.1
+
+      # shellcheck is preinstalled on the runner. Info level is not enforced:
+      # it has 15 findings in upstream's rust-info.sh, plus two worth ignoring
+      # by hand (a not-followed source, and PRGNAM coming from lib.sh).
+      - run: shfmt -f . | xargs -r shellcheck --severity=warning
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Also runs the runner's shellcheck over every run: block. Runner
+      # labels come from .github/actionlint.yaml.
+      - uses: raven-actions/actionlint@v2
+        with:
+          version: 1.7.12
+
+  hadolint:
+    name: hadolint
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # recursive lints image/Dockerfile* in one run; hadolint discovers
+      # .hadolint.yaml in the workspace itself.
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: 'Dockerfile*'
+          recursive: true
+
+  dockerfmt:
+    name: dockerfmt
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # The project's own image, pinned to the release. It is ko-built with no
+      # shell, so the shell here expands image/Dockerfile* and the workspace
+      # is mounted at the same path those arguments refer to.
+      - run: docker run --rm -v "$PWD:$PWD" -w "$PWD" ghcr.io/reteps/dockerfmt:v1.0.0 -c image/Dockerfile*

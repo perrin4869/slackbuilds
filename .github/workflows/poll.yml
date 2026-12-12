@@ -1,0 +1,120 @@
+---
+name: Poll for updates
+
+on:
+  schedule:
+    # Only the packages whose host has no tag API (hg.sr.ht, cgit) are
+    # scanned here; the others are covered by webhooks.
+    - cron: '35 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package to check (PRGNAM), any package. Empty checks every package with no tag API.'
+        required: false
+
+concurrency:
+  group: poll
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  poll:
+    name: Poll for updates
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.check.outputs.matrix }}
+      sync: ${{ steps.check.outputs.sync }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-nvchecker
+
+      - name: Check packages
+        id: check
+        env:
+          PACKAGE: ${{ github.event.inputs.package }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+
+          # One named package on a manual run, otherwise every package; the
+          # ones with a tag API are skipped below, since webhooks cover them.
+          if [ -n "${PACKAGE:-}" ]; then
+            confs=("packages/${PACKAGE}.conf")
+            [ -f "${confs[0]}" ] || die "no such package: $PACKAGE"
+          else
+            confs=(packages/*.conf)
+          fi
+
+          summary_header 'Poll results' >> "$GITHUB_STEP_SUMMARY"
+
+          # The subshell keeps one bad conf from ending the run. It writes the
+          # row straight to the summary, one matrix object on stdout for an
+          # update, and one sync object to a file for an import.
+          entries=""
+          sync_file="$(mktemp)"
+          for conf in "${confs[@]}"; do
+            entry="$(
+              load_package_conf "$conf"
+              [ -n "${PACKAGE:-}" ] || needs_polling "$SOURCE" || exit 0
+              # resolve-version.sh dies rather than return an empty version,
+              # so a zero from it always carries one.
+              latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" "$NVCHECKER_REGEX")" \
+                || die "$PRGNAM: could not resolve a version"
+              tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+              status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
+                "${GITHUB_REPOSITORY:-}")" \
+                || die "$PRGNAM: check-package failed"
+              summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+                >> "$GITHUB_STEP_SUMMARY"
+              [ "$status" = IMPORT ] && sync_entry "$PRGNAM" "$CATEGORY" >> "$sync_file"
+              [ "$status" = NEEDS_UPDATE ] || exit 0
+              matrix_entry "$PRGNAM" "$CATEGORY" "$latest"
+            )" || {
+              summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
+                >> "$GITHUB_STEP_SUMMARY"
+              continue
+            }
+            [ -z "$entry" ] || entries+="$entry"$'\n'
+          done
+
+          {
+            echo "matrix=$(printf '%s' "$entries" | jq -sc .)"
+            echo "sync=$(jq -s -c . "$sync_file")"
+          } >> "$GITHUB_OUTPUT"
+
+  update-pr:
+    needs: poll
+    if: needs.poll.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.poll.outputs.matrix) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+      version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+
+  # Upstream moved a package and there is no newer release to bump to: import
+  # its copy so this repo tracks what upstream ships.
+  sync:
+    needs: poll
+    if: needs.poll.outputs.sync != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.poll.outputs.sync) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      mode: sync
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}

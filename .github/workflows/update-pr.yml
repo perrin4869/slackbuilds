@@ -1,0 +1,168 @@
+---
+name: Open update PR
+
+# Reusable workflow so each package runs as its own matrix job.
+#
+# mode=bump regenerates the package files for a new version; mode=sync replaces
+# them with upstream's copy when upstream moved the package and there is no
+# newer release to bump to.
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: bump (regenerate for a new version) or sync (import upstream's copy)
+        required: false
+        type: string
+        default: bump
+      prgnam:
+        required: true
+        type: string
+      category:
+        required: true
+        type: string
+      version:
+        description: Required by mode=bump, ignored by mode=sync
+        required: false
+        type: string
+        default: ''
+    secrets:
+      SBO_UPDATE_PR_TOKEN:
+        required: true
+
+# pull-requests: write is for the Notify comment, posted with the default token.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    name: ${{ inputs.prgnam }} (${{ inputs.mode }})
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Generate the package files
+        id: gen
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          MODE: ${{ inputs.mode }}
+          PRGNAM: ${{ inputs.prgnam }}
+          CATEGORY: ${{ inputs.category }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
+
+          pkg_dir="sbo/${CATEGORY}/${PRGNAM}"
+          upstream_info="upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.info"
+          [ -f "$upstream_info" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream"
+          previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
+          current="$(info_get "$upstream_info" VERSION)"
+
+          case "$MODE" in
+            bump)
+              [ -n "$VERSION" ] || die "mode=bump needs a version"
+              # Bring the rest of upstream's directory along - README,
+              # slack-desc, patches - then regenerate the two files this
+              # pipeline owns over the top. Both are excluded from the mirror
+              # so it can never overwrite them, in either direction.
+              rsync -a --delete \
+                --exclude "${PRGNAM}.info" --exclude "${PRGNAM}.SlackBuild" \
+                "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+              scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
+              subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
+              branch="update/${PRGNAM}"
+              ;;
+            sync)
+              # The whole directory, because upstream may have added a patch or
+              # a doinst.sh and this repo should mirror what it ships.
+              rsync -a --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+              subject="sync: ${CATEGORY}/${PRGNAM} to upstream ${current}"
+              branch="sync/${PRGNAM}"
+              ;;
+            *)
+              die "unknown mode: $MODE"
+              ;;
+          esac
+
+          # Record what upstream looked like, so submit.yml can tell whether
+          # the package changed under the review before it is merged.
+          base="$(git -C upstream rev-parse HEAD)"
+          conf="packages/${PRGNAM}.conf"
+          if grep -q '^BASE_COMMIT=' "$conf"; then
+            sed -i "s|^BASE_COMMIT=.*|BASE_COMMIT=${base}|" "$conf"
+          else
+            printf '%s\n' "# Upstream commit this package was last regenerated from." \
+              "BASE_COMMIT=${base}" >> "$conf"
+          fi
+
+          # Nothing but this pipeline should move a package upstream, so say so
+          # when it happened - in the PR body and in the notification comment.
+          note=""
+          if version_gt "$current" "$previous"; then
+            note="Upstream had moved to ${current} while this repo was at ${previous}"
+            if [ "$MODE" = bump ]; then
+              note+="; the update was generated from upstream, so it carries those changes."
+            else
+              note+=", and there is no newer release, so the package was imported from upstream."
+            fi
+            log "warn: $PRGNAM: $note"
+          fi
+
+          {
+            echo "subject=${subject}"
+            echo "branch=${branch}"
+            echo "comment<<COMMENT_EOF"
+            printf '%s\n' "$note"
+            echo "COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$MODE" = bump ]; then
+            cat > /tmp/pr-body.md << EOF
+          Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
+
+          Merging submits **Files changed** to
+          [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
+          from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
+          \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
+          \`submit.yml\` regenerates against a fresh upstream clone at merge time,
+          and refuses to submit if upstream moved the package in the meantime.
+          EOF
+          else
+            cat > /tmp/pr-body.md << EOF
+          **${CATEGORY}/${PRGNAM}** in this repo is at \`${previous}\`, upstream is at
+          \`${current}\`, and there is no newer release to bump to. This replaces the
+          package's files with upstream's copy verbatim, so the two agree again.
+          EOF
+          fi
+          if [ -n "$note" ]; then
+            printf '\n%s\n' "$note" >> /tmp/pr-body.md
+          fi
+
+      # One branch per package and mode, so a newer run updates the open PR
+      # instead of opening another.
+      - uses: ./.github/actions/open-pr
+        with:
+          token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+          title: ${{ steps.gen.outputs.subject }}
+          commit-message: ${{ steps.gen.outputs.subject }}
+          body-path: /tmp/pr-body.md
+          branch: ${{ steps.gen.outputs.branch }}
+          assignees: ${{ github.repository_owner }}
+          comment: ${{ steps.gen.outputs.comment }}
+          add-paths: |
+            sbo/${{ inputs.category }}/${{ inputs.prgnam }}
+            packages/${{ inputs.prgnam }}.conf

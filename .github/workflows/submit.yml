@@ -1,0 +1,172 @@
+---
+name: Submit upstream
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'sbo/**/*.info'
+
+# No concurrency group: GitHub cancels all but one pending run per group,
+# which would drop submissions when several merges land close together.
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  discover:
+    name: Discover merged packages
+    runs-on: ubuntu-26.04
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: list
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          # All-zero before = the branch was just created, so nothing here is
+          # a version bump.
+          if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
+            changed=""
+          else
+            # Modified only: an added .info is a new baseline, not an update.
+            # And VERSION must actually differ, so a commit that touches the
+            # file without bumping it doesn't submit the same version twice.
+            changed=""
+            for f in $(git diff --name-only --diff-filter=M "$BEFORE" "$GITHUB_SHA" -- 'sbo/*/*/*.info'); do
+              [ "$(git show "$BEFORE:$f" | info_get - VERSION)" != \
+                "$(git show "$GITHUB_SHA:$f" | info_get - VERSION)" ] || continue
+              changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
+            done
+            changed="$(printf '%s' "$changed" | sort -u)"
+          fi
+
+          echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
+            >> "$GITHUB_OUTPUT"
+
+  submit:
+    name: ${{ matrix.package }}
+    needs: discover
+    if: needs.discover.outputs.packages != '[]'
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.discover.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
+      # Submits the reviewed copy, and refuses when upstream changed the
+      # package's directory since that copy was generated.
+      - name: Submit to SlackBuildsOrg/slackbuilds
+        id: submit
+        env:
+          SBO_SUBMIT_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
+          GH_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
+          DISPATCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MATRIX_PACKAGE: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
+
+          prgnam="$(basename "$MATRIX_PACKAGE")"
+          pkg_dir="$MATRIX_PACKAGE"
+          version="$(info_get "$pkg_dir/${prgnam}.info" VERSION)"
+          [ -n "$version" ] || die "$prgnam: couldn't read VERSION from $pkg_dir/${prgnam}.info"
+          load_package_conf "packages/${prgnam}.conf"
+
+          current="$(upstream_version "$CATEGORY" "$PRGNAM")"
+          [ -n "$current" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream (moved or renamed?)"
+          if ! version_gt "$version" "$current"; then
+            log "$PRGNAM: upstream already ships $current (>= $version), skipping"
+            echo "result=SKIPPED $PRGNAM already-shipped $current" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # What gets submitted is what was reviewed, so the only question is
+          # whether upstream moved this package's directory in the meantime -
+          # BASE_COMMIT is where update-pr.yml generated the reviewed copy
+          # from. A change there means the review is against a stale base, so
+          # start over rather than submit over someone else's work.
+          if [ -n "$BASE_COMMIT" ]; then
+            git -C upstream fetch --quiet --depth 1 origin "$BASE_COMMIT" \
+              || die "$PRGNAM: could not fetch BASE_COMMIT $BASE_COMMIT from upstream"
+            if ! git -C upstream diff --quiet "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}"; then
+              log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
+              git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
+              log "dispatching poll for a fresh update PR to review"
+              GH_TOKEN="$DISPATCH_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
+                || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
+              die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
+            fi
+          else
+            log "warn: $PRGNAM: no BASE_COMMIT recorded, so upstream drift could not be checked"
+          fi
+
+          # The push below is from a shallow clone, so its parent commit has
+          # to exist on the fork. Syncing after the checkout guarantees the
+          # fork is at or ahead of it.
+          gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
+
+          cp "$pkg_dir/${PRGNAM}.info" "$pkg_dir/${PRGNAM}.SlackBuild" "upstream/${CATEGORY}/${PRGNAM}/"
+
+          commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
+          branch="${PRGNAM}/${version}"
+          fork_url="https://x-access-token:${SBO_SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
+          (
+            cd upstream
+            git checkout --quiet -b "$branch"
+            git add "${CATEGORY}/${PRGNAM}"
+            git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \
+              commit --quiet -m "$commit_msg"
+            git remote add fork "$fork_url"
+            # Re-running this version overwrites the branch it pushed before.
+            # The lease needs an explicit expected value: this clone never
+            # fetches the fork, so git has no remote-tracking ref to compare
+            # against and rejects the push as stale info.
+            if remote_sha="$(git ls-remote fork "refs/heads/${branch}" | cut -f1)" && [ -n "$remote_sha" ]; then
+              git push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
+                fork "HEAD:refs/heads/${branch}"
+            else
+              git push --quiet fork "HEAD:refs/heads/${branch}"
+            fi
+          )
+
+          pr_body="Version bump generated by ${GITHUB_REPOSITORY}."
+
+          # Re-runs should reuse the open PR, not fail on "already exists".
+          # Open only: a closed PR for this branch must not block a new one.
+          pr_url="$(gh pr list --repo "$UPSTREAM" --state open \
+            --head "${SBO_FORK%%/*}:${branch}" --json url -q '.[0].url // empty')"
+          if [ -n "$pr_url" ]; then
+            log "PR already open for $branch: $pr_url"
+          else
+            pr_url="$(gh pr create \
+              --repo "$UPSTREAM" \
+              --base "$UPSTREAM_REF" \
+              --head "${SBO_FORK%%/*}:${branch}" \
+              --title "$commit_msg" \
+              --body "$pr_body")"
+            log "opened $pr_url"
+          fi
+
+          echo "result=SUBMITTED $PRGNAM $version $pr_url" >> "$GITHUB_OUTPUT"

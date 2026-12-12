@@ -1,0 +1,112 @@
+---
+name: Release webhook
+
+on:
+  repository_dispatch:
+    types: [upstream-release]
+
+# Per project: a single group would cancel pending runs for other projects.
+concurrency:
+  group: webhook-${{ github.event.client_payload.project }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  webhook:
+    name: React to release webhook
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.webhook.outputs.matrix }}
+      sync: ${{ steps.webhook.outputs.sync }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check webhook version
+        id: webhook
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          PROVIDER: ${{ github.event.client_payload.provider }}
+          PROJECT: ${{ github.event.client_payload.project }}
+          VERSION: ${{ github.event.client_payload.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+
+          : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
+            "${VERSION:?not in the webhook payload}"
+
+          case "$PROVIDER" in
+            github) host=https://github.com ;;
+            codeberg) host=https://codeberg.org ;;
+            *) host= ;;
+          esac
+
+          for conf in packages/*.conf; do
+            load_package_conf "$conf"
+            [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
+
+            latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+            summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$latest" ]; then
+              # Not a version we track: report it rather than asking
+              # check-package about an empty candidate.
+              log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
+              summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
+                >> "$GITHUB_STEP_SUMMARY"
+              echo "matrix=[]" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
+              "${GITHUB_REPOSITORY:-}")"
+            summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+              >> "$GITHUB_STEP_SUMMARY"
+            if [ "$status" = IMPORT ]; then
+              printf 'sync=[%s]\n' "$(sync_entry "$PRGNAM" "$CATEGORY")" >> "$GITHUB_OUTPUT"
+              echo "matrix=[]" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            printf 'matrix=[%s]\n' \
+              "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
+              >> "$GITHUB_OUTPUT"
+            exit 0
+          done
+
+          log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
+          printf '## Release webhook\n\nNo tracked package matches that project.\n' \
+            >> "$GITHUB_STEP_SUMMARY"
+          echo "matrix=[]" >> "$GITHUB_OUTPUT"
+
+  update-pr:
+    needs: webhook
+    if: needs.webhook.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.webhook.outputs.matrix) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+      version: ${{ matrix.version }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+
+  sync:
+    needs: webhook
+    if: needs.webhook.outputs.sync != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.webhook.outputs.sync) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      mode: sync
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+    secrets:
+      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
