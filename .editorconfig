@@ -1,0 +1,15 @@
+root = true
+
+[*.sh]
+indent_style = space
+indent_size = 4
+space_redirects = true
+switch_case_indent = true
+
+# Copies of upstream packages, not ours to reformat. shfmt only skips these
+# when walking (naming a file explicitly still formats it).
+[sbo/**]
+ignore = true
+
+[riff/**]
+ignore = true
