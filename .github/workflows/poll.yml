@@ -89,7 +89,7 @@ jobs:
 
   update-pr:
     needs: poll
-    if: needs.poll.outputs.matrix != '[]'
+    if: needs.poll.outputs.matrix != '' && needs.poll.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +106,7 @@ jobs:
   # its copy so this repo tracks what upstream ships.
   sync:
     needs: poll
-    if: needs.poll.outputs.sync != '[]'
+    if: needs.poll.outputs.sync != '' && needs.poll.outputs.sync != '[]'
     strategy:
       fail-fast: false
       matrix:
