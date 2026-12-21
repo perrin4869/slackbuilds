@@ -2,19 +2,10 @@
 name: Open update PR
 
 # Reusable workflow so each package runs as its own matrix job.
-#
-# mode=bump regenerates the package files for a new version; mode=sync replaces
-# them with upstream's copy when upstream moved the package and there is no
-# newer release to bump to.
 
 on:
   workflow_call:
     inputs:
-      mode:
-        description: bump (regenerate for a new version) or sync (import upstream's copy)
-        required: false
-        type: string
-        default: bump
       prgnam:
         required: true
         type: string
@@ -22,10 +13,8 @@ on:
         required: true
         type: string
       version:
-        description: Required by mode=bump, ignored by mode=sync
-        required: false
+        required: true
         type: string
-        default: ''
     secrets:
       SBO_UPDATE_PR_TOKEN:
         required: true
@@ -37,7 +26,7 @@ permissions:
 
 jobs:
   open-pr:
-    name: ${{ inputs.prgnam }} (${{ inputs.mode }})
+    name: ${{ inputs.prgnam }} -> ${{ inputs.version }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -57,7 +46,6 @@ jobs:
         id: gen
         env:
           # Untrusted input: keep in env, see the Security section in README.
-          MODE: ${{ inputs.mode }}
           PRGNAM: ${{ inputs.prgnam }}
           CATEGORY: ${{ inputs.category }}
           VERSION: ${{ inputs.version }}
@@ -73,31 +61,24 @@ jobs:
           previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
           current="$(info_get "$upstream_info" VERSION)"
 
-          case "$MODE" in
-            bump)
-              [ -n "$VERSION" ] || die "mode=bump needs a version"
-              # Bring the rest of upstream's directory along - README,
-              # slack-desc, patches - then regenerate the two files this
-              # pipeline owns over the top. Both are excluded from the mirror
-              # so it can never overwrite them, in either direction.
-              rsync -a --delete \
-                --exclude "${PRGNAM}.info" --exclude "${PRGNAM}.SlackBuild" \
-                "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
-              scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
-              subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
-              branch="update/${PRGNAM}"
-              ;;
-            sync)
-              # The whole directory, because upstream may have added a patch or
-              # a doinst.sh and this repo should mirror what it ships.
-              rsync -a --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
-              subject="sync: ${CATEGORY}/${PRGNAM} to upstream ${current}"
-              branch="sync/${PRGNAM}"
-              ;;
-            *)
-              die "unknown mode: $MODE"
-              ;;
-          esac
+          # Upstream being ahead of us is a version to reach, not a special
+          # case: the files come from upstream either way.
+          if version_gt "$current" "$VERSION"; then
+            log "warn: $PRGNAM: upstream is at ${current}, updating to that instead of ${VERSION}"
+            VERSION="$current"
+          fi
+
+          # Bring the rest of upstream's directory along - README, slack-desc,
+          # patches - then regenerate the two files this pipeline owns over the
+          # top. Both are excluded from the mirror so it can never overwrite
+          # them, in either direction.
+          rsync -a --delete \
+            --exclude "${PRGNAM}.info" --exclude "${PRGNAM}.SlackBuild" \
+            "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
+
+          subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
+          branch="update/${PRGNAM}"
 
           # Record what upstream looked like, so submit.yml can tell whether
           # the package changed under the review before it is merged.
@@ -114,12 +95,7 @@ jobs:
           # when it happened - in the PR body and in the notification comment.
           note=""
           if version_gt "$current" "$previous"; then
-            note="Upstream had moved to ${current} while this repo was at ${previous}"
-            if [ "$MODE" = bump ]; then
-              note+="; the update was generated from upstream, so it carries those changes."
-            else
-              note+=", and there is no newer release, so the package was imported from upstream."
-            fi
+            note="Upstream had moved to ${current} while this repo was at ${previous}; this update was generated from upstream, so it carries those changes."
             log "warn: $PRGNAM: $note"
           fi
 
@@ -131,30 +107,22 @@ jobs:
             echo "COMMENT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          if [ "$MODE" = bump ]; then
-            cat > /tmp/pr-body.md << EOF
+          cat > /tmp/pr-body.md << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
 
           Merging submits **Files changed** to
           [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
           from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
           \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
-          \`submit.yml\` regenerates against a fresh upstream clone at merge time,
-          and refuses to submit if upstream moved the package in the meantime.
+          \`submit.yml\` refuses to submit if upstream moved the package in the
+          meantime.
           EOF
-          else
-            cat > /tmp/pr-body.md << EOF
-          **${CATEGORY}/${PRGNAM}** in this repo is at \`${previous}\`, upstream is at
-          \`${current}\`, and there is no newer release to bump to. This replaces the
-          package's files with upstream's copy verbatim, so the two agree again.
-          EOF
-          fi
           if [ -n "$note" ]; then
             printf '\n%s\n' "$note" >> /tmp/pr-body.md
           fi
 
-      # One branch per package and mode, so a newer run updates the open PR
-      # instead of opening another.
+      # One branch per package, so a newer run updates the open PR instead of
+      # opening another.
       - uses: ./.github/actions/open-pr
         with:
           token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}

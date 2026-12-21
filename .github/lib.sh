@@ -26,12 +26,10 @@ summary_row() {
     printf '| %s | %s | %s |\n' "$2" "$1" "$3"
 }
 
-# One entry for a matrix: prgnam, category, and the version to bump to when
-# there is one. The sync matrix has none, and gets an entry without the key.
-# Usage: matrix_entry <prgnam> <category> [version]
+# One entry for the update-pr matrix.
+# Usage: matrix_entry <prgnam> <category> <version>
 matrix_entry() {
-    local version="${3-}"
     jq -nc --arg prgnam "${1:?prgnam required}" --arg category "${2:?category required}" \
-        --arg version "$version" \
-        '{prgnam: $prgnam, category: $category} + (if $version == "" then {} else {version: $version} end)'
+        --arg version "${3:?version required}" \
+        '{prgnam: $prgnam, category: $category, version: $version}'
 }

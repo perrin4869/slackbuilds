@@ -1,16 +1,16 @@
 #!/bin/bash
 # Decide what the pipeline should do about a candidate version of one package:
-# prints NEEDS_UPDATE, UP_TO_DATE, PENDING, FROZEN or IMPORT. Diagnostics go to
-# stderr, so stdout is only ever the verdict.
+# prints NEEDS_UPDATE, UP_TO_DATE, PENDING or FROZEN. Diagnostics go to stderr,
+# so stdout is only ever the verdict.
 #
-# PENDING means the candidate is already proposed on the package's open update
-# PR: there is nothing for the pipeline to do, but it is waiting on a merge
-# rather than being up to date.
+# The version a package should be at is whichever of upstream's and the
+# candidate is newer; if that beats this repo's copy, there is an update to
+# make. That covers a new release and upstream having moved ahead of us, which
+# update-pr handles the same way, by generating from upstream.
 #
-# IMPORT means upstream carries a version this repo doesn't, and there is no
-# newer release to bump to: the package's upstream copy has to be imported
-# rather than regenerated. When a newer release does exist, the update covers
-# both, since update-pr generates from upstream to begin with.
+# PENDING means it is already proposed on the package's open update PR: nothing
+# for the pipeline to do, but it is waiting on a merge rather than being
+# current.
 #
 # Usage: scripts/check-package.sh <category> <prgnam> <tracked> <candidate> <frozen> [repo]
 #
@@ -51,17 +51,16 @@ fi
 upstream="$(upstream_version "$category" "$prgnam")"
 [ -n "$upstream" ] || die "$prgnam: not at ${category}/${prgnam} upstream (removed or renamed?)"
 
-if version_gt "$latest" "$upstream" && version_gt "$upstream" "$tracked"; then
-    # Somebody moved the package upstream, but there is a release beyond it, so
-    # the update PR - generated from upstream - carries their change too.
-    log "error: $prgnam: upstream is at $upstream, this repo has $tracked; the update picks up both"
-elif version_gt "$upstream" "$tracked"; then
-    log "error: $prgnam: upstream is at $upstream, this repo has $tracked, and no newer release exists"
-    printf 'IMPORT\n'
-    exit 0
+target="$upstream"
+if version_gt "$latest" "$upstream"; then
+    target="$latest"
 fi
 
-if ! version_gt "$latest" "$upstream" || ! version_gt "$latest" "$tracked"; then
+if version_gt "$upstream" "$tracked"; then
+    log "error: $prgnam: upstream is at $upstream, this repo has $tracked"
+fi
+
+if ! version_gt "$target" "$tracked"; then
     printf 'UP_TO_DATE\n'
     exit 0
 fi
@@ -83,8 +82,8 @@ if [ -n "$repo" ]; then
             -H 'Accept: application/vnd.github.raw')" ||
             die "$prgnam: could not read $branch's ${prgnam}.info"
         pending="$(printf '%s\n' "$pending" | info_get - VERSION)"
-        if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
-            log "info: $prgnam: $latest is already proposed on $branch, which has $pending"
+        if [ -n "$pending" ] && ! version_gt "$target" "$pending"; then
+            log "info: $prgnam: $target is already proposed on $branch, which has $pending"
             printf 'PENDING\n'
             exit 0
         fi

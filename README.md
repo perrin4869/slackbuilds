@@ -78,12 +78,11 @@ A release that is already proposed on the package's open update PR is reported
 it is waiting on a merge rather than being current.
 
 Nothing but `submit.yml` should move a package upstream, so upstream being
-ahead of this repo's `VERSION` is reported and acted on. If a newer release
-exists the update PR is generated from upstream anyway, so it carries the
-change; if not, there is nothing to bump to, the package is reported `IMPORT`
-and `update-pr.yml` runs in `mode: sync`, copying upstream's whole package
-directory into `sbo/<category>/<prgnam>/`. Either way the PR gets a comment
-naming both versions, because that notification is how you find out.
+ahead of this repo's `VERSION` is reported and acted on: the version to reach
+is whichever of upstream's and the release is newer, and `update-pr.yml`
+generates from upstream, so the PR carries the other person's changes. The PR
+gets a comment naming both versions, because that notification is how you find
+out.
 
 newreleases.io webhook payload template:
 

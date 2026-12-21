@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       matrix: ${{ steps.webhook.outputs.matrix }}
-      sync: ${{ steps.webhook.outputs.sync }}
     steps:
       - uses: actions/checkout@v7
 
@@ -57,10 +56,7 @@ jobs:
               log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
               summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
                 >> "$GITHUB_STEP_SUMMARY"
-              {
-                echo "matrix=[]"
-                echo "sync=[]"
-              } >> "$GITHUB_OUTPUT"
+              echo "matrix=[]" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
@@ -68,26 +64,16 @@ jobs:
               "${GITHUB_REPOSITORY:-}")"
             summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
-            # Both outputs, once, whichever verdict this is.
-            {
-              if [ "$status" = IMPORT ]; then
-                printf 'sync=[%s]\n' "$(matrix_entry "$PRGNAM" "$CATEGORY")"
-              else
-                echo "sync=[]"
-              fi
-              printf 'matrix=[%s]\n' \
-                "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"
-            } >> "$GITHUB_OUTPUT"
+            printf 'matrix=[%s]\n' \
+              "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
+              >> "$GITHUB_OUTPUT"
             exit 0
           done
 
           log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
           printf '## Release webhook\n\nNo tracked package matches that project.\n' \
             >> "$GITHUB_STEP_SUMMARY"
-          {
-            echo "matrix=[]"
-            echo "sync=[]"
-          } >> "$GITHUB_OUTPUT"
+          echo "matrix=[]" >> "$GITHUB_OUTPUT"
 
   update-pr:
     needs: webhook
@@ -104,17 +90,3 @@ jobs:
     secrets:
       SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
 
-  sync:
-    needs: webhook
-    if: needs.webhook.outputs.sync != '' && needs.webhook.outputs.sync != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJson(needs.webhook.outputs.sync) }}
-    uses: ./.github/workflows/update-pr.yml
-    with:
-      mode: sync
-      prgnam: ${{ matrix.prgnam }}
-      category: ${{ matrix.category }}
-    secrets:
-      SBO_UPDATE_PR_TOKEN: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
