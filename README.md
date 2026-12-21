@@ -107,9 +107,10 @@ newreleases.io webhook payload template:
 | `NEWRELEASES_API_KEY` | `sync-newreleases.yml` | newreleases.io API key. |
 | `NEWRELEASES_WEBHOOK_ID` | `sync-newreleases.yml` | Id of the newreleases.io webhook pointing at `https://api.github.com/repos/perrin4869/slackbuilds/dispatches`, with `Authorization: Bearer <PAT>`, `Accept: application/vnd.github+json` and the payload template above. |
 
-Submission branches are pushed to a fork of `SlackBuildsOrg/slackbuilds`, by
-default `<owner>/sbo`. Set the `SBO_FORK` **variable** (not a secret — it is
-just a name) to `owner/name` to use a different one.
+Submission branches are pushed to a fork of `SlackBuildsOrg/slackbuilds`,
+named by the required `SBO_FORK` **variable** (not a secret — it is just a
+name), in `owner/name` form. Without it `submit.yml` and `update-pr.yml` stop
+with an error rather than guess which fork to push to.
 
 ## Security
 
