@@ -73,6 +73,10 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 Each package has one update branch, `update/<prgnam>`. A newer release
 updates the open PR instead of opening another one.
 
+A release that is already proposed on the package's open update PR is reported
+`PENDING` rather than `UP_TO_DATE`: nothing is left for the pipeline to do, but
+it is waiting on a merge rather than being current.
+
 Nothing but `submit.yml` should move a package upstream, so upstream being
 ahead of this repo's `VERSION` is reported and acted on. If a newer release
 exists the update PR is generated from upstream anyway, so it carries the

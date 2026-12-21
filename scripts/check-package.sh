@@ -1,7 +1,11 @@
 #!/bin/bash
 # Decide what the pipeline should do about a candidate version of one package:
-# prints NEEDS_UPDATE, UP_TO_DATE, FROZEN or IMPORT. Diagnostics go to stderr,
-# so stdout is only ever the verdict.
+# prints NEEDS_UPDATE, UP_TO_DATE, PENDING, FROZEN or IMPORT. Diagnostics go to
+# stderr, so stdout is only ever the verdict.
+#
+# PENDING means the candidate is already proposed on the package's open update
+# PR: there is nothing for the pipeline to do, but it is waiting on a merge
+# rather than being up to date.
 #
 # IMPORT means upstream carries a version this repo doesn't, and there is no
 # newer release to bump to: the package's upstream copy has to be imported
@@ -80,8 +84,8 @@ if [ -n "$repo" ]; then
             die "$prgnam: could not read $branch's ${prgnam}.info"
         pending="$(printf '%s\n' "$pending" | info_get - VERSION)"
         if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
-            log "info: $prgnam: open PR already has $pending"
-            printf 'UP_TO_DATE\n'
+            log "info: $prgnam: $latest is already proposed on $branch, which has $pending"
+            printf 'PENDING\n'
             exit 0
         fi
     fi
