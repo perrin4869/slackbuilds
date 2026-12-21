@@ -70,13 +70,15 @@ if [ -z "$repo" ]; then
 fi
 if [ -n "$repo" ]; then
     branch="update/${prgnam}"
-    if ! open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length 2> /dev/null)"; then
-        log "warn: $prgnam: could not list open PRs for $branch, assuming none"
-        open=0
-    fi
+    # Both lookups are fatal on failure: assuming "no open PR" or "no pending
+    # version" is how a second PR gets opened for something already proposed.
+    open="$(gh pr list --repo "$repo" --state open --head "$branch" --json number --jq length)" ||
+        die "$prgnam: could not list open PRs for $branch"
     if [ "$open" -gt 0 ]; then
         pending="$(gh api "repos/${repo}/contents/sbo/${category}/${prgnam}/${prgnam}.info?ref=${branch}" \
-            -H 'Accept: application/vnd.github.raw' 2> /dev/null | info_get - VERSION || true)"
+            -H 'Accept: application/vnd.github.raw')" ||
+            die "$prgnam: could not read $branch's ${prgnam}.info"
+        pending="$(printf '%s\n' "$pending" | info_get - VERSION)"
         if [ -n "$pending" ] && ! version_gt "$latest" "$pending"; then
             log "info: $prgnam: open PR already has $pending"
             printf 'UP_TO_DATE\n'
