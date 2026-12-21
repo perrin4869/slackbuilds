@@ -9,7 +9,7 @@ runs:
       with:
         python-version: '3.14'
 
-    # Pinned: our configs rely on include_regex being a fullmatch filter and on
-    # the newver file format, neither of which is a promise across majors.
+    # The version lives in requirements.txt so Dependabot can bump it; the pin
+    # itself is deliberate, see the note there.
     - shell: bash
-      run: python -m pip install 'nvchecker==2.22'
+      run: python -m pip install -r "${{ github.action_path }}/requirements.txt"

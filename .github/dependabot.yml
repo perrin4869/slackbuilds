@@ -4,3 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+
+  # nvchecker, pinned in the setup action's requirements.txt.
+  - package-ecosystem: "pip"
+    directory: "/.github/actions/setup-nvchecker"
+    schedule:
+      interval: "weekly"
