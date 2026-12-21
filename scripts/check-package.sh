@@ -41,11 +41,11 @@ if [ "$frozen" = 1 ]; then
     exit 0
 fi
 
+# No upstream copy is fatal: the package was removed or renamed there, and
+# comparing against our own copy would just keep proposing bumps for something
+# nobody ships any more.
 upstream="$(upstream_version "$category" "$prgnam")"
-if [ -z "$upstream" ]; then
-    log "warn: $prgnam: not found at ${category}/${prgnam} upstream (moved/renamed?)"
-    upstream="$tracked"
-fi
+[ -n "$upstream" ] || die "$prgnam: not at ${category}/${prgnam} upstream (removed or renamed?)"
 
 if version_gt "$latest" "$upstream" && version_gt "$upstream" "$tracked"; then
     # Somebody moved the package upstream, but there is a release beyond it, so

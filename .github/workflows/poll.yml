@@ -57,6 +57,7 @@ jobs:
           # update, and one sync object to a file for an import.
           entries=""
           sync_file="$(mktemp)"
+          unresolved_file="$(mktemp)"
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
@@ -77,6 +78,7 @@ jobs:
             )" || {
               summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
                 >> "$GITHUB_STEP_SUMMARY"
+              printf '%s\n' "$(basename "$conf" .conf)" >> "$unresolved_file"
               continue
             }
             [ -z "$entry" ] || entries+="$entry"$'\n'
@@ -86,6 +88,15 @@ jobs:
             echo "matrix=$(printf '%s' "$entries" | jq -sc .)"
             echo "sync=$(jq -s -c . "$sync_file")"
           } >> "$GITHUB_OUTPUT"
+
+          # Every package was still checked above, but a package that could not
+          # be checked is a failure, not a row to skim past: it is usually one
+          # that upstream removed or renamed.
+          if [ -s "$unresolved_file" ]; then
+            unresolved="$(tr '\n' ' ' < "$unresolved_file")"
+            echo "::error::could not check: ${unresolved% } - see the summary"
+            die "could not check: ${unresolved% } - see the summary"
+          fi
 
   update-pr:
     needs: poll
