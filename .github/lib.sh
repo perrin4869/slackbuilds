@@ -7,8 +7,15 @@
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../scripts/lib.sh"
 
 # The fork of SlackBuildsOrg/slackbuilds that submissions are pushed to.
+# The fork submissions are pushed to. Set the SBO_FORK repository variable to
+# point somewhere other than the owner's sbo fork; it is not a secret, so a
+# variable rather than a secret keeps it visible in the settings.
 sbo_fork() {
-    printf '%s\n' "${GITHUB_REPOSITORY_OWNER:?only available in Actions}/sbo"
+    [ -n "${SBO_FORK:-}" ] && {
+        printf '%s\n' "$SBO_FORK"
+        return 0
+    }
+    printf '%s\n' "${GITHUB_REPOSITORY_OWNER:?neither SBO_FORK nor an owner in Actions}/sbo"
 }
 
 # Start a summary table; rows follow with summary_row.

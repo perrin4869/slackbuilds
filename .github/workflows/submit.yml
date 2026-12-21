@@ -82,6 +82,7 @@ jobs:
           SBO_SUBMIT_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
           GH_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
           DISPATCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SBO_FORK: ${{ vars.SBO_FORK }}
           MATRIX_PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail

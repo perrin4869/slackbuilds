@@ -61,6 +61,7 @@ jobs:
           PRGNAM: ${{ inputs.prgnam }}
           CATEGORY: ${{ inputs.category }}
           VERSION: ${{ inputs.version }}
+          SBO_FORK: ${{ vars.SBO_FORK }}
         run: |
           set -euo pipefail
           source .github/lib.sh
