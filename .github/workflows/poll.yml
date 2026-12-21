@@ -72,7 +72,7 @@ jobs:
                 || die "$PRGNAM: check-package failed"
               summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
                 >> "$GITHUB_STEP_SUMMARY"
-              [ "$status" = IMPORT ] && sync_entry "$PRGNAM" "$CATEGORY" >> "$sync_file"
+              [ "$status" = IMPORT ] && matrix_entry "$PRGNAM" "$CATEGORY" >> "$sync_file"
               [ "$status" = NEEDS_UPDATE ] || exit 0
               matrix_entry "$PRGNAM" "$CATEGORY" "$latest"
             )" || {

@@ -71,7 +71,7 @@ jobs:
             # Both outputs, once, whichever verdict this is.
             {
               if [ "$status" = IMPORT ]; then
-                printf 'sync=[%s]\n' "$(sync_entry "$PRGNAM" "$CATEGORY")"
+                printf 'sync=[%s]\n' "$(matrix_entry "$PRGNAM" "$CATEGORY")"
               else
                 echo "sync=[]"
               fi
