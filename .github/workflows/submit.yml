@@ -10,8 +10,10 @@ on:
 # No concurrency group: GitHub cancels all but one pending run per group,
 # which would drop submissions when several merges land close together.
 
+# contents: read because nothing here writes to this repo - the fork push goes
+# through SBO_SUBMIT_TOKEN - and actions: write for the poll dispatch below.
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 jobs:
@@ -99,7 +101,6 @@ jobs:
           [ -n "$current" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream (moved or renamed?)"
           if ! version_gt "$version" "$current"; then
             log "$PRGNAM: upstream already ships $current (>= $version), skipping"
-            echo "result=SKIPPED $PRGNAM already-shipped $current" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -170,4 +171,4 @@ jobs:
             log "opened $pr_url"
           fi
 
-          echo "result=SUBMITTED $PRGNAM $version $pr_url" >> "$GITHUB_OUTPUT"
+          log "submitted $PRGNAM $version: $pr_url"
