@@ -112,8 +112,7 @@ jobs:
 
           # Nothing but this pipeline should move a package upstream, so say so
           # when it happened: a callout in the body, a bold lead in the
-          # notification comment. No drift means no comment output at all, which
-          # the action reads as "nothing to add".
+          # notification comment.
           if version_gt "$current" "$previous"; then
             {
               echo "comment<<COMMENT_EOF"
