@@ -63,29 +63,31 @@ jobs:
             echo "::error::no package has $PROJECT on $PROVIDER as its SOURCE"
             die "no package has $PROJECT on $PROVIDER as its SOURCE"
           fi
-          [ "${#matches[@]}" -eq 1 ] \
-            || log "warn: $PROJECT matches ${matches[*]}; handling ${matches[0]} only"
-          load_package_conf "${matches[0]}"
-
-          latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+          # Several confs can share a SOURCE - a variant package built from the
+          # same upstream repo - so every match is checked, not just the first.
           summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
-          if [ -z "$latest" ]; then
-            # Not a version we track: report it rather than asking
-            # check-package about an empty candidate.
-            log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
-            summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
+          entries=""
+          for conf in "${matches[@]}"; do
+            load_package_conf "$conf"
+            latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+            if [ -z "$latest" ]; then
+              # Not a version we track: reported rather than passed to
+              # check-package as an empty candidate.
+              log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
+              summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
+                >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            tracked="$(info_get "$PKG_TREE/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
+              "${GITHUB_REPOSITORY:-}")"
+            summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
               >> "$GITHUB_STEP_SUMMARY"
-            echo "matrix=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          tracked="$(info_get "$PKG_TREE/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
-          status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
-            "${GITHUB_REPOSITORY:-}")"
-          summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
-            >> "$GITHUB_STEP_SUMMARY"
-          printf 'matrix=[%s]\n' \
-            "$([ "$status" = NEEDS_UPDATE ] && matrix_entry "$PRGNAM" "$CATEGORY" "$latest")" \
-            >> "$GITHUB_OUTPUT"
+            [ "$status" = NEEDS_UPDATE ] || continue
+            entries+="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"$'\n'
+          done
+
+          echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
 
   update-pr:
     needs: webhook
