@@ -56,8 +56,9 @@ jobs:
             # doesn't means the project and packages/*.conf have drifted apart:
             # a renamed repository, a provider we don't know, or a project left
             # on newreleases.io for a package this repo no longer tracks.
-            printf '| status | package | detail |\n|---|---|---|\n| UNMATCHED | - | %s on %s |\n' \
-              "$PROJECT" "$PROVIDER" >> "$GITHUB_STEP_SUMMARY"
+            summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+            summary_row "$PROJECT" UNMATCHED "no conf claims it on $PROVIDER" \
+              >> "$GITHUB_STEP_SUMMARY"
             echo "matrix=[]" >> "$GITHUB_OUTPUT"
             echo "::error::no package has $PROJECT on $PROVIDER as its SOURCE"
             die "no package has $PROJECT on $PROVIDER as its SOURCE"
