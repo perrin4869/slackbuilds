@@ -63,6 +63,7 @@ jobs:
           previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
           [ -n "$previous" ] || die "$PRGNAM: no VERSION in ${pkg_dir}/${PRGNAM}.info"
           current="$(info_get "$upstream_info" VERSION)"
+          [ -n "$current" ] || die "$PRGNAM: no VERSION in ${upstream_info}"
 
           # The whole directory, both managed files included: whatever upstream
           # changed in them survives when adopting, and is the input to
