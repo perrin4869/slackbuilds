@@ -41,15 +41,22 @@ jobs:
 
           API="https://api.newreleases.io/v1"
 
+          # Prints the response body, and fails when the request itself did:
+          # --fail-with-body still writes the body, so the message can carry it. A 200
+          # whose body is not what the caller expects stays the caller's to catch.
           nr_api() {
             local method="$1" path="$2" body="${3:-}" response
-            local -a args=(-sS -X "$method" "${API}${path}" -H "X-Key: ${NEWRELEASES_API_KEY}")
+            local -a args=(-sS --fail-with-body -X "$method" "${API}${path}"
+              -H "X-Key: ${NEWRELEASES_API_KEY}")
             [ -z "$body" ] || args+=(-H 'Content-Type: application/json' -d "$body")
             if [ "${DEBUG:-}" = "true" ]; then
               log "--> $method ${API}${path}"
               [ -z "$body" ] || log "$body"
             fi
-            response="$(curl "${args[@]}")"
+            if ! response="$(curl "${args[@]}")"; then
+              log "error: ${method} ${API}${path} failed: $(printf '%s' "$response" | head -c 200)"
+              return 1
+            fi
             if [ "${DEBUG:-}" = "true" ]; then
               log "<-- $response"
             fi
@@ -57,9 +64,9 @@ jobs:
           }
 
           log "fetching currently tracked projects"
-          existing_json="$(nr_api GET /projects)"
+          existing_json="$(nr_api GET /projects)" || die "could not list projects"
           jq -e '.projects' <<< "$existing_json" > /dev/null \
-            || die "could not list projects: $(printf '%s' "$existing_json" | head -c 200)"
+            || die "unexpected projects listing: $(printf '%s' "$existing_json" | head -c 200)"
 
           # The glob is left unexpanded when nothing matches, so this is the
           # empty-directory case rather than a missing file.
@@ -77,10 +84,9 @@ jobs:
               # host to it; a host it does not know cannot be tracked.
               provider="$(provider_of "$SOURCE")"
               repo=""
-              [ -z "$provider" ] || repo="${SOURCE#"$(host_of "$provider")"/}"
-
               existing=""
               if [ -n "$provider" ]; then
+                repo="${SOURCE#"$(host_of "$provider")"/}"
                 existing="$(printf '%s' "$existing_json" \
                   | jq -r --arg provider "$provider" --arg name "$repo" \
                     '.projects[]? | select(.provider==$provider and .name==$name)')"
@@ -96,15 +102,13 @@ jobs:
                   log "$PRGNAM: not tracking on newreleases.io"
                   exit 0
                 fi
-                # Frozen, or no longer a github project, yet still tracked:
-                # remove it so the tracked list keeps matching packages/*.conf.
+                # Frozen, or hosted where newreleases.io has no provider,
+                # yet still tracked: remove it so the tracked list keeps
+                # matching packages/*.conf.
                 id="$(printf '%s' "$existing" | jq -r '.id')"
                 log "$PRGNAM: removing ${provider}/${repo} from newreleases.io"
-                delete_response="$(nr_api DELETE "/projects/${id}")"
-                if [ "$(printf '%s' "$delete_response" | jq -r '.code // empty')" != 200 ]; then
-                  log "warn: $PRGNAM: remove failed: $(printf '%s' "$delete_response" | head -c 200)"
-                  exit 1
-                fi
+                nr_api DELETE "/projects/${id}" > /dev/null \
+                  || { log "warn: $PRGNAM: remove failed"; exit 1; }
                 exit 0
               fi
 
@@ -112,14 +116,13 @@ jobs:
                 log "$PRGNAM: adding ${provider}/${repo} to newreleases.io"
                 add_response="$(nr_api POST /projects "$(jq -n \
                     --arg provider "$provider" --arg name "$repo" --arg hook "$NEWRELEASES_WEBHOOK_ID" \
-                    '{provider: $provider, name: $name, exclude_prereleases: true, webhooks: [$hook]}')")"
+                    '{provider: $provider, name: $name, exclude_prereleases: true, webhooks: [$hook]}')")" \
+                      || { log "warn: $PRGNAM: add failed"; exit 1; }
                 # Success responses return project fields at the top level
                 # (id/name/provider/...), never wrapped under a "project" key -
                 # verified against newreleases.io's own API docs.
-                if ! jq -e '.id // empty' <<< "$add_response" >/dev/null; then
-                  log "warn: $PRGNAM: add failed: $(printf '%s' "$add_response" | head -c 200)"
-                  exit 1
-                fi
+                jq -e '.id // empty' <<< "$add_response" > /dev/null \
+                  || { log "warn: $PRGNAM: add returned no project: $(printf '%s' "$add_response" | head -c 200)"; exit 1; }
                 exit 0
               fi
 
@@ -128,11 +131,10 @@ jobs:
               if [ "$has_hook" != "true" ]; then
                 log "$PRGNAM: attaching webhook to existing project ${provider}/${repo}"
                 hooks="$(printf '%s' "$existing" | jq -c --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) + [$h]')"
-                attach_response="$(nr_api POST "/projects/${id}" "$(jq -n --argjson hooks "$hooks" '{webhooks: $hooks}')")"
-                if ! jq -e '.id // empty' <<< "$attach_response" >/dev/null; then
-                  log "warn: $PRGNAM: attach failed: $(printf '%s' "$attach_response" | head -c 200)"
-                  exit 1
-                fi
+                attach_response="$(nr_api POST "/projects/${id}" "$(jq -n --argjson hooks "$hooks" '{webhooks: $hooks}')")" \
+                  || { log "warn: $PRGNAM: attach failed"; exit 1; }
+                jq -e '.id // empty' <<< "$attach_response" > /dev/null \
+                  || { log "warn: $PRGNAM: attach returned no project: $(printf '%s' "$attach_response" | head -c 200)"; exit 1; }
               else
                 log "$PRGNAM: already tracked with webhook attached"
               fi
