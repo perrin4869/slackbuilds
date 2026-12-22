@@ -130,12 +130,12 @@ jobs:
             fi
           )
 
-          failed=""
+          failed=()
           for conf in packages/*.conf; do
             [ -e "$conf" ] || continue
-            sync_one "$conf" || { log "warn: $conf: sync failed - see log above"; failed+="$conf "; }
+            sync_one "$conf" || { log "warn: $conf: sync failed - see log above"; failed+=("$conf"); }
           done
 
-          if [ -n "$failed" ]; then
-            die "sync failed for ${failed% } (see warnings above)"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            die "sync failed for ${failed[*]} (see warnings above)"
           fi
