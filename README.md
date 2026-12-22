@@ -66,9 +66,9 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
   sources), another git host through its own tags (`git` source), and a host
   with neither by scraping (`regex` source).
 - `sync-newreleases.yml` reconciles newreleases.io with `packages/*.conf` when
-  it changes on master: a GitHub package that is not `FROZEN` is added (and its
-  webhook attached), and a project for a package that is `FROZEN` or no longer
-  GitHub-hosted is removed.
+  it changes on master: a GitHub or Codeberg package that is not `FROZEN` is
+  added (and its webhook attached), and a project for a package that is
+  `FROZEN` or hosted somewhere newreleases.io has no provider for is removed.
 
 Each package has one update branch, `update/<prgnam>`. A newer release
 updates the open PR instead of opening another one.
