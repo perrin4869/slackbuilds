@@ -91,16 +91,21 @@ jobs:
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
 
+          summary_header 'Submit upstream' >> "$GITHUB_STEP_SUMMARY"
+
           prgnam="$(basename "$MATRIX_PACKAGE")"
           pkg_dir="$MATRIX_PACKAGE"
           version="$(info_get "$pkg_dir/${prgnam}.info" VERSION)"
           [ -n "$version" ] || die "$prgnam: couldn't read VERSION from $pkg_dir/${prgnam}.info"
           load_package_conf "packages/${prgnam}.conf"
+          [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
+            || die "$pkg_dir is not sbo/${CATEGORY}/${PRGNAM}, which packages/${prgnam}.conf declares"
 
           current="$(upstream_version "$CATEGORY" "$PRGNAM")"
           [ -n "$current" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream (moved or renamed?)"
           if ! version_gt "$version" "$current"; then
             log "$PRGNAM: upstream already ships $current (>= $version), skipping"
+            summary_row "$PRGNAM" SKIPPED "upstream already ships $current" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -109,19 +114,17 @@ jobs:
           # BASE_COMMIT is where update-pr.yml generated the reviewed copy
           # from. A change there means the review is against a stale base, so
           # start over rather than submit over someone else's work.
-          if [ -n "$BASE_COMMIT" ]; then
-            git -C upstream fetch --quiet --depth 1 origin "$BASE_COMMIT" \
-              || die "$PRGNAM: could not fetch BASE_COMMIT $BASE_COMMIT from upstream"
-            if ! git -C upstream diff --quiet "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}"; then
-              log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
-              git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
-              log "dispatching poll for a fresh update PR to review"
-              GH_TOKEN="$DISPATCH_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
-                || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
-              die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
-            fi
-          else
-            log "warn: $PRGNAM: no BASE_COMMIT recorded, so upstream drift could not be checked"
+          [ -n "$BASE_COMMIT" ] \
+            || die "$PRGNAM: no BASE_COMMIT in packages/${prgnam}.conf - regenerate its update PR"
+          git -C upstream fetch --quiet --depth 1 origin "$BASE_COMMIT" \
+            || die "$PRGNAM: could not fetch BASE_COMMIT $BASE_COMMIT from upstream"
+          if ! git -C upstream diff --quiet "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}"; then
+            log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
+            git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
+            log "dispatching poll for a fresh update PR to review"
+            GH_TOKEN="$DISPATCH_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
+              || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
+            die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
           fi
 
           # The push below is from a shallow clone, so its parent commit has
@@ -145,7 +148,10 @@ jobs:
             # The lease needs an explicit expected value: this clone never
             # fetches the fork, so git has no remote-tracking ref to compare
             # against and rejects the push as stale info.
-            if remote_sha="$(git ls-remote fork "refs/heads/${branch}" | cut -f1)" && [ -n "$remote_sha" ]; then
+            refs="$(git ls-remote fork "refs/heads/${branch}")" \
+              || die "$PRGNAM: could not ask the fork about $branch"
+            remote_sha="$(printf '%s\n' "$refs" | cut -f1)"
+            if [ -n "$remote_sha" ]; then
               git push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
                 fork "HEAD:refs/heads/${branch}"
             else
@@ -172,3 +178,4 @@ jobs:
           fi
 
           log "submitted $PRGNAM $version: $pr_url"
+          summary_row "$PRGNAM" SUBMITTED "$version -> $pr_url" >> "$GITHUB_STEP_SUMMARY"

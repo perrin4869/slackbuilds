@@ -62,6 +62,8 @@ jobs:
 
           log "fetching currently tracked projects"
           existing_json="$(nr_api GET /projects)"
+          jq -e '.projects' <<< "$existing_json" > /dev/null \
+            || die "could not list projects: $(printf '%s' "$existing_json" | head -c 200)"
 
           # Subshell so a die() in one package doesn't end the loop.
           sync_one() (
@@ -81,6 +83,8 @@ jobs:
             if [ -n "$repo" ]; then
               existing="$(printf '%s' "$existing_json" \
                 | jq -r --arg name "$repo" '.projects[]? | select(.provider=="github" and .name==$name)')"
+              [ "$(printf '%s' "$existing" | grep -c .)" -le 1 ] \
+                || die "$PRGNAM: $repo matches several newreleases.io projects"
             fi
 
             if [ "$wanted" = false ]; then

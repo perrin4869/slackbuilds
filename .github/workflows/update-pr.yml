@@ -58,6 +58,8 @@ jobs:
           pkg_dir="sbo/${CATEGORY}/${PRGNAM}"
           upstream_info="upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.info"
           [ -f "$upstream_info" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream"
+          [ -f "${pkg_dir}/${PRGNAM}.info" ] \
+            || die "$PRGNAM: no ${pkg_dir}/${PRGNAM}.info - copy the package in first (see README)"
           previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
           current="$(info_get "$upstream_info" VERSION)"
 
@@ -94,7 +96,7 @@ jobs:
           # Nothing but this pipeline should move a package upstream, so say so
           # when it happened - in the PR body and in the notification comment.
           note=""
-          if version_gt "$current" "$previous"; then
+          if [ -n "$previous" ] && version_gt "$current" "$previous"; then
             note="Upstream had moved to ${current} while this repo was at ${previous}; this update was generated from upstream, so it carries those changes."
             log "warn: $PRGNAM: $note"
           fi
