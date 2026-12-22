@@ -130,9 +130,13 @@ jobs:
             fi
           )
 
+          # The glob is left unexpanded when nothing matches, so this is the
+          # empty-directory case rather than a missing file.
+          confs=(packages/*.conf)
+          [ -e "${confs[0]}" ] || die "no packages/*.conf to reconcile"
+
           failed=()
-          for conf in packages/*.conf; do
-            [ -e "$conf" ] || continue
+          for conf in "${confs[@]}"; do
             sync_one "$conf" || { log "warn: $conf: sync failed - see log above"; failed+=("$conf"); }
           done
 
