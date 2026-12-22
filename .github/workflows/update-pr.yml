@@ -108,20 +108,23 @@ jobs:
           {
             echo "subject=${subject}"
             echo "branch=${branch}"
-            echo "comment<<COMMENT_EOF"
           } >> "$GITHUB_OUTPUT"
 
           # Nothing but this pipeline should move a package upstream, so say so
           # when it happened: a callout in the body, a bold lead in the
-          # notification comment, so neither can be read past.
+          # notification comment. No drift means no comment output at all, which
+          # the action reads as "nothing to add".
           if version_gt "$current" "$previous"; then
-            printf '**⚠️ Upstream had moved to %s while this repo was at %s.** This update was generated from upstream, so it carries those changes.\n' \
-              "$current" "$previous" >> "$GITHUB_OUTPUT"
+            {
+              echo "comment<<COMMENT_EOF"
+              printf '**⚠️ Upstream had moved to %s while this repo was at %s.** This update was generated from upstream, so it carries those changes.\n' \
+                "$current" "$previous"
+              echo "COMMENT_EOF"
+            } >> "$GITHUB_OUTPUT"
             printf '\n---\n\n### ⚠️ Upstream moved this package\n\n**Upstream had moved to %s while this repo was at %s.** This update was generated from upstream, so it carries those changes.\n' \
               "$current" "$previous" >> /tmp/pr-body.md
             log "warn: $PRGNAM: upstream is at ${current}, this repo was at ${previous}"
           fi
-          echo "COMMENT_EOF" >> "$GITHUB_OUTPUT"
 
       # One branch per package, so a newer run updates the open PR instead of
       # opening another.
