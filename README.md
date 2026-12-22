@@ -61,7 +61,8 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
   `codeberg`), and the payload's `version` is the candidate version.
 - `poll.yml` checks the packages whose host has no tag API weekly with
   [nvchecker](https://github.com/lilydjwg/nvchecker), or any single package
-  by hand. A host with a tag API is resolved through it (`github`/`gitea`
+  by hand. A package that cannot be checked fails the run, but the packages
+  that were checked still get their update PRs. A host with a tag API is resolved through it (`github`/`gitea`
   sources), another git host through its own tags (`git` source), and a host
   with neither by scraping (`regex` source).
 - `sync-newreleases.yml` reconciles newreleases.io with `packages/*.conf` when

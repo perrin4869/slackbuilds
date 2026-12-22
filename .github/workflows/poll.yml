@@ -92,7 +92,10 @@ jobs:
 
   update-pr:
     needs: poll
-    if: needs.poll.outputs.matrix != '' && needs.poll.outputs.matrix != '[]'
+    # !cancelled() rather than the implicit success(): a package that could not
+    # be checked fails the run, and it must not take the other packages' PRs
+    # with it. Cancelling still stops everything.
+    if: ${{ !cancelled() && needs.poll.outputs.matrix != '' && needs.poll.outputs.matrix != '[]' }}
     strategy:
       fail-fast: false
       matrix:
