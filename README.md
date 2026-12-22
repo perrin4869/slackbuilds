@@ -20,12 +20,9 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 
 ## Layout
 
-- `sbo/<category>/<prgnam>/` - this repo's copy of each package, in
-  `SlackBuildsOrg/slackbuilds`' layout. An update PR's **Files changed** tab is
-  the diff that gets submitted, and `submit.yml` submits exactly that, refusing
-  when upstream moved the package in the meantime. The name is the SlackBuilds.org
-  one for such a tree (`sbopkg` keeps its own at `SBO_HOME`); it is not the
-  submission fork, which is `SBO_FORK`.
+- `sbo/<category>/<prgnam>/` - this repo's copy of each package, laid out as in
+  `SlackBuildsOrg/slackbuilds`. An update PR's **Files changed** is what
+  `submit.yml` submits, and it refuses when upstream moved the package since.
 - `packages/<prgnam>.conf` - how to detect and regenerate each package.
 - `image/` - the check image: `Dockerfile`, its two toolchain variants, the
   boot entrypoint, and `sbopkg.conf`, which `check.yml` mounts as sbopkg's
