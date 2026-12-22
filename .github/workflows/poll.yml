@@ -54,7 +54,7 @@ jobs:
           # The subshell keeps one bad conf from ending the run. It writes the
           # row straight to the summary and one matrix object on stdout.
           entries=""
-          unresolved_file="$(mktemp)"
+          unresolved=()
           for conf in "${confs[@]}"; do
             entry="$(
               load_package_conf "$conf"
@@ -74,7 +74,7 @@ jobs:
             )" || {
               summary_row "$(basename "$conf" .conf)" UNRESOLVED "could not check - see log" \
                 >> "$GITHUB_STEP_SUMMARY"
-              printf '%s\n' "$(basename "$conf" .conf)" >> "$unresolved_file"
+              unresolved+=("$(basename "$conf" .conf)")
               continue
             }
             [ -z "$entry" ] || entries+="$entry"$'\n'
@@ -85,10 +85,9 @@ jobs:
           # Every package was still checked above, but a package that could not
           # be checked is a failure, not a row to skim past: it is usually one
           # that upstream removed or renamed.
-          if [ -s "$unresolved_file" ]; then
-            unresolved="$(tr '\n' ' ' < "$unresolved_file")"
-            echo "::error::could not check: ${unresolved% } - see the summary"
-            die "could not check: ${unresolved% } - see the summary"
+          if [ "${#unresolved[@]}" -gt 0 ]; then
+            echo "::error::could not check: ${unresolved[*]} - see the summary"
+            die "could not check: ${unresolved[*]} - see the summary"
           fi
 
   update-pr:
