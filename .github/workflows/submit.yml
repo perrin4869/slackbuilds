@@ -11,7 +11,7 @@ on:
 # which would drop submissions when several merges land close together.
 
 # contents: read because nothing here writes to this repo - the fork push goes
-# through SBO_SUBMIT_TOKEN - and actions: write for the poll dispatch below.
+# through SUBMIT_TOKEN - and actions: write for the poll dispatch below.
 permissions:
   contents: read
   actions: write
@@ -81,8 +81,8 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
-          SBO_SUBMIT_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
-          GH_TOKEN: ${{ secrets.SBO_SUBMIT_TOKEN }}
+          SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           DISPATCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SBO_FORK: ${{ vars.SBO_FORK }}
           MATRIX_PACKAGE: ${{ matrix.package }}
@@ -133,7 +133,7 @@ jobs:
 
           commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
           branch="${PRGNAM}/${version}"
-          fork_url="https://x-access-token:${SBO_SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
+          fork_url="https://x-access-token:${SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
           (
             cd upstream
             git checkout --quiet -b "$branch"

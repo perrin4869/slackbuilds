@@ -48,7 +48,7 @@ jobs:
         if: steps.bump.outputs.latest != ''
         uses: ./.github/actions/open-pr
         with:
-          token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+          token: ${{ secrets.UPDATE_PR_TOKEN }}
           title: "Dockerfile: bump sbopkg to ${{ steps.bump.outputs.latest }}"
           commit-message: "Dockerfile: bump sbopkg to ${{ steps.bump.outputs.latest }}"
           body: "sbopkg ${{ steps.bump.outputs.latest }} released (was ${{ steps.bump.outputs.current }}). Merging rebuilds the images."

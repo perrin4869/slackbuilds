@@ -16,7 +16,7 @@ on:
         required: true
         type: string
     secrets:
-      SBO_UPDATE_PR_TOKEN:
+      UPDATE_PR_TOKEN:
         required: true
 
 # pull-requests: write is for the Notify comment, posted with the default token.
@@ -125,7 +125,7 @@ jobs:
       # opening another.
       - uses: ./.github/actions/open-pr
         with:
-          token: ${{ secrets.SBO_UPDATE_PR_TOKEN }}
+          token: ${{ secrets.UPDATE_PR_TOKEN }}
           title: ${{ steps.gen.outputs.subject }}
           commit-message: ${{ steps.gen.outputs.subject }}
           body-path: /tmp/pr-body.md
