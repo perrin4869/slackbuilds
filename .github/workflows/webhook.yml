@@ -52,11 +52,15 @@ jobs:
           done
 
           if [ "${#matches[@]}" -eq 0 ]; then
-            log "warn: no package has $PROJECT on $PROVIDER as its SOURCE"
-            printf '## Release webhook\n\nNo tracked package matches that project.\n' \
-              >> "$GITHUB_STEP_SUMMARY"
+            # Every release event should belong to a package here. One that
+            # doesn't means the project and packages/*.conf have drifted apart:
+            # a renamed repository, a provider we don't know, or a project left
+            # on newreleases.io for a package this repo no longer tracks.
+            printf '| status | package | detail |\n|---|---|---|\n| UNMATCHED | - | %s on %s |\n' \
+              "$PROJECT" "$PROVIDER" >> "$GITHUB_STEP_SUMMARY"
             echo "matrix=[]" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::no package has $PROJECT on $PROVIDER as its SOURCE"
+            die "no package has $PROJECT on $PROVIDER as its SOURCE"
           fi
           [ "${#matches[@]}" -eq 1 ] \
             || log "warn: $PROJECT matches ${matches[*]}; handling ${matches[0]} only"
