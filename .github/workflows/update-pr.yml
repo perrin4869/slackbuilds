@@ -63,21 +63,18 @@ jobs:
           previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
           current="$(info_get "$upstream_info" VERSION)"
 
-          # Adopting upstream's copy: nothing to regenerate, since its files
-          # are the ones we want. Anywhere else there is a newer release, so
-          # the two files are rewritten for it.
-          adopt=false
-          if version_gt "$current" "$VERSION"; then
-            log "warn: $PRGNAM: upstream is at ${current}; adopting its copy instead of ${VERSION}"
-            VERSION="$current"
-            adopt=true
-          fi
-
           # The whole directory, both managed files included: whatever upstream
           # changed in them survives when adopting, and is the input to
           # regenerate-package.sh when there is a release to write for.
           rsync -a --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
-          if [ "$adopt" = false ]; then
+
+          # Upstream at or ahead of the requested version means its copy is the
+          # one to keep, so there is nothing to regenerate. Otherwise a release
+          # is newer than upstream, and the two files are written for it.
+          if ! version_gt "$VERSION" "$current"; then
+            log "warn: $PRGNAM: upstream is at ${current}; adopting its copy instead of ${VERSION}"
+            VERSION="$current"
+          else
             scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
           fi
 
