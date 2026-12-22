@@ -6,7 +6,6 @@
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../scripts/lib.sh"
 
-# The fork of SlackBuildsOrg/slackbuilds that submissions are pushed to.
 # The fork submissions are pushed to: the SBO_FORK repository variable. Not a
 # secret, so a variable keeps it visible in the settings; there is no default,
 # since guessing which fork to push to is worse than saying it is not set.

@@ -16,7 +16,7 @@ version="${2:?$usage}"
 upstream_dir="${3:?$usage}"
 out_dir="${4:?$usage}"
 
-conf="$PACKAGES_DIR/${prgnam}.conf"
+conf="$CONFS_DIR/${prgnam}.conf"
 [ -f "$conf" ] || die "no such package config: $conf"
 load_package_conf "$conf"
 [ "$prgnam" = "$PRGNAM" ] || die "$conf declares PRGNAM=$PRGNAM"

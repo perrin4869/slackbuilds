@@ -63,7 +63,7 @@ jobs:
               # so a zero from it always carries one.
               latest="$(scripts/resolve-version.sh "$SOURCE" "$TAG_REGEX" "$NVCHECKER_REGEX")" \
                 || die "$PRGNAM: could not resolve a version"
-              tracked="$(info_get "$SBO_DIR/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+              tracked="$(info_get "$PKG_TREE/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
               status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
                 "${GITHUB_REPOSITORY:-}")" \
                 || die "$PRGNAM: check-package failed"
