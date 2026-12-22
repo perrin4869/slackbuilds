@@ -11,6 +11,8 @@ SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 # shellcheck disable=SC2034 # these are read by the scripts that source this file
 PACKAGES_DIR="$REPO_ROOT/packages"
+# This repo's copies of the packages, in upstream's layout. Not the submission
+# fork: that one is named by SBO_FORK, and is only ever pushed to.
 # shellcheck disable=SC2034
 SBO_DIR="$REPO_ROOT/sbo"
 
