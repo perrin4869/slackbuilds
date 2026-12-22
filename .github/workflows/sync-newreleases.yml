@@ -43,9 +43,8 @@ jobs:
 
           nr_api() {
             local method="$1" path="$2" body="${3:-}" response
-            local -a args=(-sS -X "$method" "${API}${path}"
-              -H "X-Key: ${NEWRELEASES_API_KEY}" -H 'Content-Type: application/json')
-            [ -z "$body" ] || args+=(-d "$body")
+            local -a args=(-sS -X "$method" "${API}${path}" -H "X-Key: ${NEWRELEASES_API_KEY}")
+            [ -z "$body" ] || args+=(-H 'Content-Type: application/json' -d "$body")
             if [ "${DEBUG:-}" = "true" ]; then
               log "--> $method ${API}${path}"
               [ -z "$body" ] || log "$body"
