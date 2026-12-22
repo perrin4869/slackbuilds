@@ -61,6 +61,7 @@ jobs:
           [ -f "${pkg_dir}/${PRGNAM}.info" ] \
             || die "$PRGNAM: no ${pkg_dir}/${PRGNAM}.info - copy the package in first (see README)"
           previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
+          [ -n "$previous" ] || die "$PRGNAM: no VERSION in ${pkg_dir}/${PRGNAM}.info"
           current="$(info_get "$upstream_info" VERSION)"
 
           # The whole directory, both managed files included: whatever upstream
@@ -95,7 +96,7 @@ jobs:
           # Nothing but this pipeline should move a package upstream, so say so
           # when it happened - in the PR body and in the notification comment.
           note=""
-          if [ -n "$previous" ] && version_gt "$current" "$previous"; then
+          if version_gt "$current" "$previous"; then
             note="Upstream had moved to ${current} while this repo was at ${previous}; this update was generated from upstream, so it carries those changes."
             log "warn: $PRGNAM: $note"
           fi
