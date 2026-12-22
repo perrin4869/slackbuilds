@@ -38,11 +38,9 @@ jobs:
           : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
             "${VERSION:?not in the webhook payload}"
 
-          case "$PROVIDER" in
-            github) host=https://github.com ;;
-            codeberg) host=https://codeberg.org ;;
-            *) host= ;;
-          esac
+          # The payload names a provider; host_of says which host that is, and
+          # an unknown one leaves every conf unmatched, which is an error below.
+          host="$(host_of "$PROVIDER" 2> /dev/null)" || host=""
 
           matches=()
           for conf in packages/*.conf; do

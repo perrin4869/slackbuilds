@@ -73,21 +73,11 @@ jobs:
             (
               load_package_conf "$conf"
 
-              # newreleases.io tracks a project per provider, and the provider
-              # follows the host: github.com is github, codeberg.org is
-              # codeberg. A host with no provider cannot be tracked at all.
-              provider=""
+              # newreleases.io tracks a project per provider, and provider_of maps a
+              # host to it; a host it does not know cannot be tracked.
+              provider="$(provider_of "$SOURCE")"
               repo=""
-              case "$SOURCE" in
-                https://github.com/*)
-                  provider=github
-                  repo="${SOURCE#https://github.com/}"
-                  ;;
-                https://codeberg.org/*)
-                  provider=codeberg
-                  repo="${SOURCE#https://codeberg.org/}"
-                  ;;
-              esac
+              [ -z "$provider" ] || repo="${SOURCE#"$(host_of "$provider")"/}"
               wanted=true
               [ -n "$provider" ] || wanted=false
               [ "$FROZEN" = 1 ] && wanted=false

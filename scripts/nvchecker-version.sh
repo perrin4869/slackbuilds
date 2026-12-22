@@ -1,12 +1,13 @@
 #!/bin/bash
 # Run nvchecker for one source and print the version it resolves.
 #
-# Usage: scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host]
+# Usage: scripts/nvchecker-version.sh scm <provider> <repo> <regex>
 #        scripts/nvchecker-version.sh git <url> <regex>
 #        scripts/nvchecker-version.sh regex <url> <regex>
 #
-# scm is github or gitea; host is only needed for gitea (codeberg.org). git
-# reads the repository's own tags (git ls-remote) for hosts with no API.
+# scm takes a provider (github or codeberg) and knows which nvchecker source
+# and host that means. git reads the repository's own tags (git ls-remote) for
+# hosts with no API.
 # nvchecker's include_regex only filters whole tags, so scm and git also
 # extract capture group 1 of the matched tag. The github token, if any, is
 # read from GH_TOKEN.
@@ -16,7 +17,7 @@ set -euo pipefail
 # shellcheck disable=SC1091 # sibling lib.sh, checked separately
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib.sh"
 
-usage="usage: $0 scm <kind> <repo> <regex> [host] | git <url> <regex> | regex <url> <regex>"
+usage="usage: $0 scm <provider> <repo> <regex> | git <url> <regex> | regex <url> <regex>"
 mode="${1:?$usage}"
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
@@ -50,10 +51,13 @@ include_regex = '''$regex'''
 EOF
         ;;
     scm)
-        kind="${2:?kind}" repo="${3:?repo}" regex="${4:?regex}" host="${5:-}"
-        case "$kind" in
-            github | gitea) ;;
-            *) die "unknown kind: $kind" ;;
+        provider="${2:?provider}" repo="${3:?repo}" regex="${4:?regex}"
+        case "$provider" in
+            github) kind=github host="" ;;
+            # Codeberg runs gitea, so its tags are read through that source
+            # with the host named explicitly.
+            codeberg) kind=gitea host=codeberg.org ;;
+            *) die "unknown provider: $provider" ;;
         esac
         cat > "$config" << EOF
 [__config__]

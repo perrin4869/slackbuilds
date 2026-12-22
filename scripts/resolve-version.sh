@@ -21,15 +21,7 @@ if [ -n "$nvchecker_regex" ]; then
 elif needs_polling "$source"; then
     "$SCRIPT_DIR/nvchecker-version.sh" git "$source" "$tag_regex"
 else
-    case "$source" in
-        https://github.com/*)
-            "$SCRIPT_DIR/nvchecker-version.sh" scm github "${source#https://github.com/}" "$tag_regex"
-            ;;
-        https://codeberg.org/*)
-            "$SCRIPT_DIR/nvchecker-version.sh" scm gitea "${source#https://codeberg.org/}" "$tag_regex" codeberg.org
-            ;;
-        *)
-            die "no tag API resolver for SOURCE=$source"
-            ;;
-    esac
+    provider="$(provider_of "$source")"
+    [ -n "$provider" ] || die "no tag API resolver for SOURCE=$source"
+    "$SCRIPT_DIR/nvchecker-version.sh" scm "$provider" "${source#"$(host_of "$provider")"/}" "$tag_regex"
 fi

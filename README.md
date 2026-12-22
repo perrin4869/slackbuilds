@@ -28,8 +28,10 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   boot entrypoint, and `sbopkg.conf`, which `check.yml` mounts as sbopkg's
   per-user conf to select the `local` repository slot for the mounted tree.
 - `scripts/lib.sh` - shared functions for the workflows.
-- `scripts/nvchecker-version.sh scm <kind> <repo> <regex> [host] | regex <url> <regex>` -
-  runs nvchecker for one source and prints the version it resolves.
+- `scripts/nvchecker-version.sh scm <provider> <repo> <regex> | git <url> <regex> | regex <url> <regex>` -
+  runs nvchecker for one source and prints the version it resolves. `scripts/lib.sh`
+  holds the one place that says which hosts count as providers (`provider_of`,
+  `host_of`): adding one there makes it pollable, resolvable and trackable.
 - `scripts/regenerate-package.sh <prgnam> <version> <upstream-checkout> <out-dir>` -
   writes the `.info` and `.SlackBuild` for one package at a version.
 - `scripts/rust-info.sh` - crate list generator for Rust packages.

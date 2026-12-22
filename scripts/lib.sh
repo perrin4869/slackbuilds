@@ -96,15 +96,37 @@ extract_version() {
     printf '%s\n' "${BASH_REMATCH[1]:-}"
 }
 
+# --- hosts with a tag API ---------------------------------------------
+
+# The hosts whose versions can be read over an API, and what each is called
+# elsewhere: newreleases.io and the webhook payloads say "provider", and
+# nvchecker-version.sh turns the provider into its own source and host. Adding
+# a host here is what makes it pollable, resolvable and trackable at once.
+# Usage: provider_of <source-url>     github, codeberg, or nothing
+#        host_of <provider>           https://github.com, ...
+provider_of() {
+    case "${1:?source url required}" in
+        https://github.com/*) echo github ;;
+        https://codeberg.org/*) echo codeberg ;;
+    esac
+}
+
+host_of() {
+    case "${1:?provider required}" in
+        github) echo https://github.com ;;
+        codeberg) echo https://codeberg.org ;;
+        *)
+            log "unknown provider: $1"
+            return 1
+            ;;
+    esac
+}
+
 # --- detection --------------------------------------------------------
 
 # True when the host has no tag API to watch, i.e. the package needs the
 # weekly scan.
 # Usage: needs_polling <source-url>
 needs_polling() {
-    local url="${1:?source url required}"
-    case "$url" in
-        https://github.com/* | https://codeberg.org/*) return 1 ;;
-        *) return 0 ;;
-    esac
+    [ -z "$(provider_of "$1")" ]
 }
