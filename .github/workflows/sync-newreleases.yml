@@ -78,9 +78,6 @@ jobs:
               provider="$(provider_of "$SOURCE")"
               repo=""
               [ -z "$provider" ] || repo="${SOURCE#"$(host_of "$provider")"/}"
-              wanted=true
-              [ -n "$provider" ] || wanted=false
-              [ "$FROZEN" = 1 ] && wanted=false
 
               existing=""
               if [ -n "$provider" ]; then
@@ -91,7 +88,10 @@ jobs:
                   || die "$PRGNAM: ${provider}/${repo} matches several newreleases.io projects"
               fi
 
-              if [ "$wanted" = false ]; then
+              # A host newreleases.io has no provider for cannot be tracked at
+              # all, and a frozen package is not worth tracking: either way
+              # anything already there is removed.
+              if [ -z "$provider" ] || [ "$FROZEN" = 1 ]; then
                 if [ -z "$existing" ]; then
                   log "$PRGNAM: not tracking on newreleases.io"
                   exit 0
