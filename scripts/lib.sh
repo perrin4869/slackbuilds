@@ -12,8 +12,7 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 # shellcheck disable=SC2034 # these are read by the scripts that source this file
 CONFS_DIR="$REPO_ROOT/packages"
 # This repo's copies of the packages, in upstream's layout: the tree an update
-# PR changes and submit.yml reads. Not a checkout of SlackBuildsOrg/slackbuilds,
-# and not the submission fork (SBO_FORK) - neither is ever cloned here.
+# PR changes and submit.yml reads.
 # shellcheck disable=SC2034
 PKG_TREE="$REPO_ROOT/sbo"
 
