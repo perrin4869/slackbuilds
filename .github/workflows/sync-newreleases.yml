@@ -43,17 +43,14 @@ jobs:
 
           nr_api() {
             local method="$1" path="$2" body="${3:-}" response
+            local -a args=(-sS -X "$method" "${API}${path}"
+              -H "X-Key: ${NEWRELEASES_API_KEY}" -H 'Content-Type: application/json')
+            [ -z "$body" ] || args+=(-d "$body")
             if [ "${DEBUG:-}" = "true" ]; then
               log "--> $method ${API}${path}"
-              [ -n "$body" ] && log "$body"
+              [ -z "$body" ] || log "$body"
             fi
-            if [ -n "$body" ]; then
-              response="$(curl -sS -X "$method" "${API}${path}" \
-                -H "X-Key: ${NEWRELEASES_API_KEY}" -H 'Content-Type: application/json' \
-                -d "$body")"
-            else
-              response="$(curl -sS -X "$method" "${API}${path}" -H "X-Key: ${NEWRELEASES_API_KEY}")"
-            fi
+            response="$(curl "${args[@]}")"
             if [ "${DEBUG:-}" = "true" ]; then
               log "<-- $response"
             fi
@@ -83,7 +80,7 @@ jobs:
             if [ -n "$repo" ]; then
               existing="$(printf '%s' "$existing_json" \
                 | jq -r --arg name "$repo" '.projects[]? | select(.provider=="github" and .name==$name)')"
-              [ "$(printf '%s' "$existing" | grep -c .)" -le 1 ] \
+              [ "$(printf '%s' "$existing" | jq -s length)" -le 1 ] \
                 || die "$PRGNAM: $repo matches several newreleases.io projects"
             fi
 
