@@ -59,8 +59,13 @@ run_submit_for_missing() { # <our_version> <our_build>
     sed -i "/^BASE_COMMIT=/d" "$dir/packages/yq.conf"
     printf 'BASE_COMMIT=%s\n' "$(git -C "$dir/upstream" rev-parse HEAD)" >> "$dir/packages/yq.conf"
     mkdir -p "$dir/stub"
-    printf '#!/bin/bash\ncase "$*" in *--include*) printf %s "HTTP/2.0 404 Not Found\r\n"; exit 1 ;; *) exit 0 ;; esac\n' \
-        > "$dir/stub/gh"
+    {
+        echo '#!/bin/bash'
+        echo 'case "$*" in'
+        echo '    *--include*) printf "HTTP/2.0 404 Not Found\r\n"; exit 1 ;;'
+        echo '    *) exit 0 ;;'
+        echo 'esac'
+    } > "$dir/stub/gh"
     chmod +x "$dir/stub/gh"
     env PATH="$dir/stub:$STUBS:/usr/bin:/bin" GITHUB_REPOSITORY=owner/repo RUN_CWD="$dir" \
         python3 "$RUN_STEP" "$dir/.github/workflows/submit.yml" submit submit \
