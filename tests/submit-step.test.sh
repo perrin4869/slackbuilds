@@ -50,10 +50,11 @@ out="$(run_submit 4.54.3 1 4.53.6 1)"
 assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
 assert_contains "$(printf '%s\n' "$out" | section stderr)" "Authentication failed"
 
-describe "the same version with a higher build is submitted"
+describe "a higher build alone is not submitted - rebuilds use the form"
 out="$(run_submit 4.53.6 2 4.53.6 1)"
-assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
-assert_contains "$(printf '%s\n' "$out" | section stderr)" "Authentication failed"
+assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 0
+assert_contains "$(printf '%s\n' "$out" | section stderr)" "rebuilds go through the form"
+assert_contains "$(printf '%s\n' "$out" | section summary)" "SKIPPED"
 
 describe "the same version and build has nothing to submit"
 out="$(run_submit 4.53.6 1 4.53.6 1)"

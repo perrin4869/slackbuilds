@@ -39,12 +39,20 @@ sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 commit "$dir" bump > /dev/null
 assert_contains "$(discover "$dir" "$before" | section output)" '"sbo/system/yq"'
 
-describe "a patch added with the version untouched is discovered too"
+describe "a patch applied by the SlackBuild is discovered"
 dir="$(setup)"
 before="$(git -C "$dir" rev-parse HEAD)"
 printf -- '--- a/x\n+++ b/x\n' > "$dir/sbo/system/yq/fix.patch"
+printf '\n# apply our patch\ncat "$CWD/fix.patch" | patch -p1\n' >> "$dir/sbo/system/yq/yq.SlackBuild"
 commit "$dir" patch > /dev/null
 assert_contains "$(discover "$dir" "$before" | section output)" '"sbo/system/yq"'
+
+describe "a patch alone is not, since nothing carried it"
+dir="$(setup)"
+before="$(git -C "$dir" rev-parse HEAD)"
+printf -- '--- a/x\n+++ b/x\n' > "$dir/sbo/system/yq/fix.patch"
+commit "$dir" patch-only > /dev/null
+assert_eq "$(discover "$dir" "$before" | section output)" "packages=[]"
 
 describe "a BUILD bump alone is discovered"
 dir="$(setup)"
@@ -59,7 +67,7 @@ before="$(git -C "$dir" rev-parse HEAD)"
 mkdir -p "$dir/sbo/system/yq2"
 cp "$dir/sbo/system/yq/yq.info" "$dir/sbo/system/yq2/yq2.info"
 cp "$dir/sbo/system/yq/yq.SlackBuild" "$dir/sbo/system/yq2/yq2.SlackBuild"
-printf -- '--- a/x\n+++ b/x\n' > "$dir/sbo/system/yq/fix.patch"
+sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 commit "$dir" two > /dev/null
 out="$(discover "$dir" "$before" | section output)"
 assert_contains "$out" '"sbo/system/yq"'

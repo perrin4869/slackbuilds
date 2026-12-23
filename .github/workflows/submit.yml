@@ -5,7 +5,8 @@ on:
   push:
     branches: [master]
     paths:
-      - 'sbo/**'
+      - 'sbo/**/*.info'
+      - 'sbo/**/*.SlackBuild'
 
 # No concurrency group: GitHub cancels all but one pending run per group,
 # which would drop submissions when several merges land close together.
@@ -38,12 +39,13 @@ jobs:
           if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
             changed=""
           else
-            # Any file in the package directory: a fix may be a patch, a doinst.sh
-            # or a BUILD bump with the version untouched, and none of those touch
-            # the .info. Whether there is anything to submit is decided in the submit
-            # job, which compares version and build against upstream.
+            # VERSION and BUILD are the only things worth submitting, and both live
+            # in these two files. A patch or a doinst.sh comes along with them when a
+            # version changes; on its own it is a rebuild, which goes through the form
+            # on the website rather than here.
             changed=""
-            for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- 'sbo/*/*/*'); do
+              for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
               changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
             done
             changed="$(printf '%s' "$changed" | sort -u)"
@@ -103,21 +105,19 @@ jobs:
           current="$(upstream_version "$CATEGORY" "$PRGNAM")"
           [ -n "$current" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream (moved or renamed?)"
 
-          # A submission needs something upstream does not have: a newer version,
-          # or the same version with a higher build - the latter is how a patch or
-          # a doinst.sh change is expressed. Anything else has nothing to say.
+          # Only a newer version is submitted. A BUILD bump, or a fix that leaves
+          # the version alone, is a rebuild, and those go through the form on the
+          # website; the build is read below only to say so in the message.
           build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
             || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"
-          upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild")" \
-            || die "$PRGNAM: could not read BUILD from upstream's ${PRGNAM}.SlackBuild"
 
           if version_gt "$version" "$current"; then
             commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
-          elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
-            commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
           else
-            log "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}"
-            summary_row "$PRGNAM" SKIPPED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
+            # A rebuild is submitted through the form on the website, not here, so
+            # a BUILD that moved without the version is reported and left alone.
+            log "$PRGNAM: nothing to submit - upstream has ${current}, this repo has ${version} build ${build} (rebuilds go through the form)"
+            summary_row "$PRGNAM" SKIPPED "upstream has ${current}" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           # What gets submitted is what was reviewed, so the only question is
