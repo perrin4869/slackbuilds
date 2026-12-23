@@ -56,6 +56,21 @@ info_get() {
     sed -n "s/^${key}=\"\\(.*\\)\"\$/\\1/p" "$file" | head -1
 }
 
+# The build number a SlackBuild defaults to, from BUILD=${BUILD:-N}; nothing
+# if the file does not use that form, since a wrong guess here means submitting
+# the wrong build.
+# Usage: build_of <slackbuild>
+build_of() {
+    local build
+    # shellcheck disable=SC2016 # the ${BUILD:-} is the literal we look for
+    build="$(sed -n 's/^BUILD=\${BUILD:-\([0-9][0-9]*\)}$/\1/p' "$1" | head -1)"
+    [ -n "$build" ] || {
+        log "no BUILD=\${BUILD:-N} line in $1"
+        return 1
+    }
+    printf '%s\n' "$build"
+}
+
 version_gt() {
     [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]
 }
