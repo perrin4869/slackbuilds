@@ -37,6 +37,12 @@ if ! grep -qF "VERSION=\${VERSION:-${version}}" "$out_dir/${PRGNAM}.SlackBuild";
     die "$PRGNAM: couldn't rewrite the VERSION=\${VERSION:-...} line in ${PRGNAM}.SlackBuild"
 fi
 
+# A version bump starts a new build, so the line has to have been reset: a
+# SlackBuild writing BUILD=2 outright would otherwise ship the old number.
+if ! grep -qF "BUILD=\${BUILD:-1}" "$out_dir/${PRGNAM}.SlackBuild"; then
+    die "$PRGNAM: couldn't reset BUILD to 1 in ${PRGNAM}.SlackBuild"
+fi
+
 url="${DOWNLOAD_URL//%VERSION%/$version}"
 homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
 requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
