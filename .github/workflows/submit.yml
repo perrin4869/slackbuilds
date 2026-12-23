@@ -132,7 +132,13 @@ jobs:
           # fork is at or ahead of it.
           gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
-          cp "$pkg_dir/${PRGNAM}.info" "$pkg_dir/${PRGNAM}.SlackBuild" "upstream/${CATEGORY}/${PRGNAM}/"
+          # The whole directory, not just the two files this pipeline writes: a
+          # hand-made PR may add a patch or a doinst.sh, and a SlackBuild that
+          # applies a patch is broken upstream if the patch stays behind. cp
+          # rather than rsync, which skips a file whose size and mtime happen to
+          # match - the one thing a submission must never do. Nothing is
+          # removed: our copy may simply lack a file upstream has.
+          cp -a "$pkg_dir/." "upstream/${CATEGORY}/${PRGNAM}/"
 
           commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
           branch="${PRGNAM}/${version}"
@@ -140,7 +146,7 @@ jobs:
           (
             cd upstream
             git checkout --quiet -b "$branch"
-            git add "${CATEGORY}/${PRGNAM}"
+            git add -A "${CATEGORY}/${PRGNAM}"
             git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \
               commit --quiet -m "$commit_msg"
             git remote add fork "$fork_url"
