@@ -1,0 +1,43 @@
+---
+name: Tests
+
+# The shell the steps run, the scripts behind them, and the guards they rely on.
+# What this cannot reach is the runner itself: expressions, matrices, job
+# dependencies and secret scopes need a real run to be exercised.
+
+on:
+  push:
+    paths:
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/**'
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/**'
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: Shell tests
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # tests/harness/run_step.py parses the workflows with PyYAML; the runner
+      # images do not always carry it.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - run: python -m pip install pyyaml
+
+      - name: Run tests
+        run: tests/run.sh

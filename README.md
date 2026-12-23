@@ -37,6 +37,12 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 - `scripts/rust-info.sh` - crate list generator for Rust packages.
 - `scripts/check-build.sh` - what `check.yml` runs inside the check image:
   sbolint, build, sbopkglint.
+- `tests/` - what `tests/run.sh` runs on changes to `scripts/`, `tests/` or
+  `.github/`: the helpers' behaviour, `check-package.sh`'s verdicts,
+  `regenerate-package.sh`'s guards, and the step bodies themselves, extracted
+  from the workflows by `tests/harness/run_step.py` and run against stubs of
+  `gh`, `curl`, `wget` and `nvchecker`. Expressions, matrices and job
+  dependencies still need a real run.
 
 ## Adding a package
 

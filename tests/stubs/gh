@@ -1,0 +1,16 @@
+#!/bin/bash
+# Stand-in for gh. $GH_STUB names a file defining gh_stub(), which prints the
+# answer and returns its status; the real gh exits non-zero for HTTP errors and
+# so must the scenario.
+
+set -uo pipefail
+
+if [ -z "${GH_STUB:-}" ] || [ ! -f "${GH_STUB}" ]; then
+    echo "gh stub: GH_STUB is not set to a scenario file" >&2
+    exit 2
+fi
+
+# shellcheck source=/dev/null
+source "$GH_STUB"
+
+gh_stub "$@"

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Stand-in for curl. Every invocation's arguments are appended to $CURL_LOG, so
+# a test can assert what was asked for, and $CURL_STUB names a file defining
+# curl_stub() that prints the body and returns curl's status (0 for 2xx, 22 for
+# a --fail-with-body rejection).
+
+set -uo pipefail
+
+if [ -n "${CURL_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$CURL_LOG"
+fi
+
+if [ -z "${CURL_STUB:-}" ] || [ ! -f "${CURL_STUB}" ]; then
+    echo "curl stub: CURL_STUB is not set to a scenario file" >&2
+    exit 2
+fi
+
+# shellcheck source=/dev/null
+source "$CURL_STUB"
+
+curl_stub "$@"

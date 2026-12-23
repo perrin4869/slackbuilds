@@ -6,6 +6,14 @@ indent_size = 4
 space_redirects = true
 switch_case_indent = true
 
+# The stubs are executables without an extension, found through PATH, so they
+# are matched by path rather than name.
+[{tests/stubs/*,tests/lib.sh}]
+indent_style = space
+indent_size = 4
+space_redirects = true
+switch_case_indent = true
+
 # Copies of upstream packages, not ours to reformat. shfmt only skips these
 # when walking (naming a file explicitly still formats it).
 [sbo/**]
