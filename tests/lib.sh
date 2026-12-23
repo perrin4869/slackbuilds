@@ -14,6 +14,13 @@ STUBS="$TESTS_DIR/stubs"
 # shellcheck disable=SC2034
 RUN_STEP="$TESTS_DIR/harness/run_step.py"
 
+# Tests make git repositories; the caller's configuration (commit signing,
+# hooks) must not decide whether they work.
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+
 passed=0
 failed=0
 current=""
