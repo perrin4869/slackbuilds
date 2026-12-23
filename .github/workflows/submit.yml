@@ -104,16 +104,13 @@ jobs:
 
             current="$(upstream_version "$CATEGORY" "$PRGNAM")"
             if [ -z "$current" ]; then
-              # Not upstream: a new package is submitted by email through the form on
-              # the website, and a rename needs its conf and directory changed here.
+              # New SlackBuilds go through the form on the slackbuilds.org website.
               log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
               summary_row "$PRGNAM" SKIPPED "not upstream" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
 
-            # A submission needs something upstream does not have: a newer version, or
-            # the same version with a higher build. The latter is a rebuild - a patch or
-            # a doinst.sh fix - and is submitted like any other change.
+            # A newer version, or a higher build for the same version.
             build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
               || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"
             upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild")" \

@@ -23,10 +23,8 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 - `sbo/<category>/<prgnam>/` - this repo's copy of each package, laid out as in
   `SlackBuildsOrg/slackbuilds`. An update PR's **Files changed** is what
   `submit.yml` submits, and it refuses when upstream moved the package since.
-  Only a newer `VERSION`, or the same version with a higher `BUILD`, is
-  submitted - the latter being a rebuild, e.g. a patch fix. A package upstream
-  does not have at all is not submitted either: new SlackBuilds go by email
-  through the form on the slackbuilds.org website.
+  A newer `VERSION`, or a higher `BUILD` for the same version, is submitted. New
+  SlackBuilds go through the form on the slackbuilds.org website.
 - `packages/<prgnam>.conf` - how to detect and regenerate each package.
 - `image/` - the check image: `Dockerfile`, its two toolchain variants, the
   boot entrypoint, and `sbopkg.conf`, which `check.yml` mounts as sbopkg's
