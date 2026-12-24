@@ -2,7 +2,7 @@
 # regenerate-package.sh: the two lines it rewrites, and the guards that catch it
 # failing to. A wget stub stands in for the source download.
 
-load support
+load test_helper
 
 setup() {
 	dir="$BATS_TEST_TMPDIR/pkg"

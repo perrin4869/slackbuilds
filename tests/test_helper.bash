@@ -1,4 +1,4 @@
-# Fixtures shared by the tests, loaded with `load support`.
+# Fixtures shared by the tests, loaded with `load test_helper`.
 
 # The tests make their own repositories, so the caller's own environment must not
 # reach them: commit signing, hooks, a signing key on a hardware token, but also a

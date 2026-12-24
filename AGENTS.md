@@ -72,7 +72,7 @@ Shell:
 - `git` prefers environment over config, and a repository whose global config
   signs commits will ask for the signing key: this machine's is on a YubiKey, so
   fixture commits prompt for a PIN unless the tests' `HOME` and
-  `XDG_CONFIG_HOME` are moved off the real ones, which is what `support.bash`
+  `XDG_CONFIG_HOME` are moved off the real ones, which is what `test_helper.bash`
   does now - it also hides `~/.ssh/config` and `~/.netrc` from the steps.
 
 GitHub Actions:

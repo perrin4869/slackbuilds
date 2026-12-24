@@ -76,7 +76,7 @@ In CI, `tests.yml` uses `bats-core/bats-action` and installs PyYAML from
 `tests/requirements.txt`.
 
 bats 1.5.0 is the floor (`run` with flags, `--separate-stderr`); SBo packages
-exactly that. `tests/support.bash` asks for the minimum where bats is new enough
+exactly that. `tests/test_helper.bash` asks for the minimum where bats is new enough
 to be asked (1.7.0+), which is what silences bats' warning about flags.
 
 ## Adding a package

@@ -2,7 +2,7 @@
 # The helpers every other script leans on: version comparison, tag extraction,
 # .info reading, and the host -> provider mapping.
 
-load support
+load test_helper
 
 setup() {
 	# shellcheck source=scripts/lib.sh

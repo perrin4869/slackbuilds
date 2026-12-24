@@ -6,7 +6,7 @@ The step's script is executed with bash -e -c in $RUN_CWD (default: the
 repository root), inheriting the harness's own environment, so a caller hands it
 what the runner would - `PACKAGE=yq python3 run_step.py ...` stands in for the
 env: block and for ${{ }} inputs. Prints one JSON object, which
-`tests/support.bash` reads with its `section` helper:
+`tests/test_helper.bash` reads with its `section` helper:
 
     {"exit": 0, "output": "<what the step wrote to $GITHUB_OUTPUT>",
      "summary": "<what it wrote to $GITHUB_STEP_SUMMARY>", "stderr": ""}

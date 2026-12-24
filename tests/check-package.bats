@@ -2,7 +2,7 @@
 # check-package.sh: every verdict, and the failures that must not read as
 # verdicts. gh is a stub whose answers come from the environment.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # poll.yml's check step: which packages it scans, and what a manual run does.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"

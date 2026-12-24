@@ -2,7 +2,7 @@
 # submit.yml's discover step: which package directories a push touched. Only a
 # modified .info or .SlackBuild counts, since VERSION and BUILD live there.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"

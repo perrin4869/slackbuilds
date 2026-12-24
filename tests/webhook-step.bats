@@ -2,7 +2,7 @@
 # webhook.yml's check step: which package a payload maps to, what the matrix
 # carries, and the two cases that must fail the run.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"

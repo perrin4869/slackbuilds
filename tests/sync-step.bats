@@ -2,7 +2,7 @@
 # sync-newreleases.yml's Sync step: what it adds, what it removes and what it
 # leaves alone, read off the request log the curl stub writes.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"

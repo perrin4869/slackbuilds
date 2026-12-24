@@ -3,7 +3,7 @@
 # the commit is authored by the package's maintainer, and the push always fails
 # here at the fork (there is none), which is what "would submit" means.
 
-load support
+load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"
