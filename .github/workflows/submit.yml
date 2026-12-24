@@ -145,13 +145,9 @@ jobs:
           # fork is at or ahead of it.
           GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
-          # The whole directory, not just the two files this pipeline writes: a
-          # hand-made PR may add a patch or a doinst.sh, and a SlackBuild that
-          # applies a patch is broken upstream if the patch stays behind. cp
-          # rather than rsync, which skips a file whose size and mtime happen to
-          # match - the one thing a submission must never do. Nothing is
-          # removed: our copy may simply lack a file upstream has.
-          cp -a "$pkg_dir/." "upstream/${CATEGORY}/${PRGNAM}/"
+          # Mirror the directory, deletions included: a patch can stop being needed,
+          # and the BASE_COMMIT check above proved upstream has not touched it.
+          rsync -a --checksum --delete "$pkg_dir/" "upstream/${CATEGORY}/${PRGNAM}/"
 
           branch="${PRGNAM}/${version}"
           fork_url="https://x-access-token:${SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
