@@ -83,21 +83,21 @@ out="$(run_submit 4.53.6 2 4.53.6 1)"
 assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
 assert_contains "$(printf '%s\n' "$out" | section stderr)" "Authentication failed"
 
-describe "the same version and build has nothing to submit"
+describe "the same version and build fails the run"
 out="$(run_submit 4.53.6 1 4.53.6 1)"
-assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 0
-assert_contains "$(printf '%s\n' "$out" | section stderr)" "nothing to submit"
-assert_contains "$(printf '%s\n' "$out" | section summary)" "SKIPPED"
+assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
+assert_contains "$(printf '%s\n' "$out" | section stderr)" "bump VERSION or BUILD"
+assert_contains "$(printf '%s\n' "$out" | section summary)" "FAILED"
 
-describe "a package upstream does not have is not submitted - the form is"
+describe "a package upstream does not have fails the run"
 out="$(run_submit_for_missing 4.53.6 1)"
-assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 0
-assert_contains "$(printf '%s\n' "$out" | section stderr)" "a new package goes through the form"
-assert_contains "$(printf '%s\n' "$out" | section summary)" "SKIPPED"
+assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
+assert_contains "$(printf '%s\n' "$out" | section stderr)" "new SlackBuilds go through the form"
+assert_contains "$(printf '%s\n' "$out" | section summary)" "FAILED"
 
-describe "a build behind upstream's has nothing to submit"
+describe "a build behind upstream's fails the run"
 out="$(run_submit 4.53.6 1 4.53.6 3)"
-assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 0
-assert_contains "$(printf '%s\n' "$out" | section summary)" "SKIPPED"
+assert_eq "$(printf '%s\n' "$out" | sed -n 's/^exit=//p')" 1
+assert_contains "$(printf '%s\n' "$out" | section summary)" "FAILED"
 
 summary

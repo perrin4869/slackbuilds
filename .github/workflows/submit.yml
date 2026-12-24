@@ -103,10 +103,8 @@ jobs:
 
           current="$(upstream_version "$CATEGORY" "$PRGNAM")"
           if [ -z "$current" ]; then
-            # New SlackBuilds go through the form on the slackbuilds.org website.
-            log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
-            summary_row "$PRGNAM" SKIPPED "not upstream" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            summary_row "$PRGNAM" FAILED "not at ${CATEGORY}/${PRGNAM} upstream" >> "$GITHUB_STEP_SUMMARY"
+            die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - new SlackBuilds go through the form, a rename needs the conf"
           fi
 
           # A newer version, or a higher build for the same version.
@@ -120,9 +118,8 @@ jobs:
           elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
             commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
           else
-            log "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}"
-            summary_row "$PRGNAM" SKIPPED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            summary_row "$PRGNAM" FAILED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
+            die "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}; bump VERSION or BUILD"
           fi
 
           # What gets submitted is what was reviewed, so the only question is
