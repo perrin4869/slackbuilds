@@ -84,8 +84,6 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
-          # GITHUB_TOKEN is the minted token gh uses by default; SUBMIT_TOKEN is
-          # the PAT, prefixed onto the calls that leave this repo.
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SBO_FORK: ${{ vars.SBO_FORK }}
