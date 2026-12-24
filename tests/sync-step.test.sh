@@ -27,8 +27,8 @@ run_sync() { # <dir>
     local dir="$1"
     : > "$dir/calls"
     env PATH="$STUBS:$PATH" CURL_STUB="$curl_scenario" CURL_LOG="$dir/calls" \
-        RUN_CWD="$dir" python3 "$RUN_STEP" "$dir/.github/workflows/sync-newreleases.yml" sync "Sync" \
-        NEWRELEASES_API_KEY=k NEWRELEASES_WEBHOOK_ID=hook 2> /tmp/sync.stderr
+        RUN_CWD="$dir" NEWRELEASES_API_KEY=k NEWRELEASES_WEBHOOK_ID=hook \
+        python3 "$RUN_STEP" "$dir/.github/workflows/sync-newreleases.yml" sync "Sync" 2> /tmp/sync.stderr
 }
 
 describe "an empty listing has every trackable package added"

@@ -48,9 +48,8 @@ run_in() { # <dir>
     env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL \
         -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL \
         PATH="$1/stub:$STUBS:/usr/bin:/bin" GITHUB_REPOSITORY=owner/repo RUN_CWD="$1" \
-        python3 "$RUN_STEP" "$1/.github/workflows/submit.yml" submit submit \
-        SUBMIT_TOKEN=x GITHUB_TOKEN=x SBO_FORK=owner/sbo \
-        PACKAGE=sbo/system/yq 2> /dev/null
+        SUBMIT_TOKEN=x GITHUB_TOKEN=x SBO_FORK=owner/sbo PACKAGE=sbo/system/yq \
+        python3 "$RUN_STEP" "$1/.github/workflows/submit.yml" submit submit 2> /dev/null
 }
 
 run_submit() { # <our_version> <our_build> <up_version> <up_build>
@@ -80,9 +79,8 @@ run_submit_for_missing() { # <our_version> <our_build>
     } > "$dir/stub/gh"
     chmod +x "$dir/stub/gh"
     env PATH="$dir/stub:$STUBS:/usr/bin:/bin" GITHUB_REPOSITORY=owner/repo RUN_CWD="$dir" \
-        python3 "$RUN_STEP" "$dir/.github/workflows/submit.yml" submit submit \
-        SUBMIT_TOKEN=x GITHUB_TOKEN=x SBO_FORK=owner/sbo \
-        PACKAGE=sbo/system/yq 2> /dev/null
+        SUBMIT_TOKEN=x GITHUB_TOKEN=x SBO_FORK=owner/sbo PACKAGE=sbo/system/yq \
+        python3 "$RUN_STEP" "$dir/.github/workflows/submit.yml" submit submit 2> /dev/null
 }
 
 describe "a newer version is submitted"

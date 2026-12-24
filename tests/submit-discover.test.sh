@@ -22,8 +22,8 @@ setup() {
 }
 
 discover() { # <dir> <before>
-    env RUN_CWD="$1" python3 "$RUN_STEP" "$1/.github/workflows/submit.yml" discover list \
-        BEFORE="$2" GITHUB_SHA="$(git -C "$1" rev-parse HEAD)" 2> /dev/null
+    env RUN_CWD="$1" BEFORE="$2" GITHUB_SHA="$(git -C "$1" rev-parse HEAD)" \
+        python3 "$RUN_STEP" "$1/.github/workflows/submit.yml" discover list 2> /dev/null
 }
 
 commit() { # <dir> <message>

@@ -1,10 +1,11 @@
 """Run one workflow step's run: body, the way the runner would.
 
-usage: run_step.py <workflow.yml> <job> <step-id-or-name> [KEY=VALUE ...]
+usage: run_step.py <workflow.yml> <job> <step-id-or-name>
 
 The step's script is executed with bash -e -c in $RUN_CWD (default: the
-repository root), and KEY=VALUE pairs are added to its environment, standing in
-for ${{ }} inputs and for the env: block. Prints:
+repository root), inheriting the harness's own environment, so a caller hands it
+what the runner would - `PACKAGE=yq python3 run_step.py ...` stands in for the
+env: block and for ${{ }} inputs. Prints:
 
     exit=<status>
     --- output ---
@@ -29,7 +30,7 @@ def main(argv):
         print(__doc__.strip(), file=sys.stderr)
         return 2
 
-    path, job, step_id, *pairs = argv[1:]
+    path, job, step_id = argv[1:4]
     with open(path) as f:
         doc = yaml.safe_load(f)
 
@@ -46,7 +47,6 @@ def main(argv):
         return 2
 
     env = dict(os.environ)
-    env.update(pair.split("=", 1) for pair in pairs)
 
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "output")

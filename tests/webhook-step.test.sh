@@ -36,9 +36,9 @@ run_webhook() { # <dir> <project> <version> [KEY=VALUE ...]
     env "$@" PATH="$STUBS:$PATH" GH_STUB="$gh_scenario" \
         UPSTREAM_INFO='PRGNAM="yq"
 VERSION="4.53.6"' \
-        RUN_CWD="$dir" python3 "$RUN_STEP" "$dir/.github/workflows/webhook.yml" webhook webhook \
-        PROVIDER=github PROJECT="$project" VERSION="$version" GH_TOKEN=x \
-        GITHUB_REPOSITORY=owner/repo 2> /tmp/webhook.stderr
+        RUN_CWD="$dir" PROVIDER=github PROJECT="$project" VERSION="$version" GH_TOKEN=x \
+        GITHUB_REPOSITORY=owner/repo \
+        python3 "$RUN_STEP" "$dir/.github/workflows/webhook.yml" webhook webhook 2> /tmp/webhook.stderr
 }
 
 describe "a release for a tracked package proposes it"
