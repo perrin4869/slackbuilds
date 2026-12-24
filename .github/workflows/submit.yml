@@ -83,6 +83,9 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
+          # GH_TOKEN is the PAT this step runs as, so every gh call is the PAT
+          # unless a call overrides it; DISPATCH_TOKEN is the default token,
+          # which is the one able to dispatch a workflow.
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           GH_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           DISPATCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
