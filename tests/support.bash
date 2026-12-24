@@ -1,13 +1,19 @@
 # Fixtures shared by the tests, loaded with `load support`.
 
-# The tests make their own repositories; the caller's configuration - commit
-# signing, hooks, a signing key on a hardware token - must not decide whether
-# they work. GIT_AUTHOR_* and GIT_COMMITTER_* are deliberately not set, since
-# git prefers them over any `-c user.name`, which submit-step asserts comes from
-# the package's .info.
-export GIT_CONFIG_GLOBAL=/dev/null
-export GIT_CONFIG_SYSTEM=/dev/null
+# The tests make their own repositories, so the caller's own environment must not
+# reach them: commit signing, hooks, a signing key on a hardware token, but also a
+# ~/.ssh/config with a ProxyCommand and a ~/.netrc. A throwaway HOME and config
+# directory cover all of it at once, rather than the git config files one by one.
+# GIT_CONFIG_NOSYSTEM stays because /etc/gitconfig is not under HOME, and
+# BATS_TEST_TMPDIR is unset while a file is being loaded, hence BATS_FILE_TMPDIR.
+# GIT_AUTHOR_* and GIT_COMMITTER_* are deliberately not set, since git prefers them
+# over any `-c user.name`, which submit-step asserts comes from the package's .info.
+# What this cannot reach is GIT_CONFIG_PARAMETERS and friends, which the caller's
+# environment may already hold.
+export HOME="$BATS_FILE_TMPDIR/home"
+export XDG_CONFIG_HOME="$HOME/.config"
 export GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME" "$XDG_CONFIG_HOME"
 
 # Not a version check: the function only exists in 1.7.0+, so reaching it already
 # proves more than the 1.5.0 the tests need. Its purpose is to silence bats' BW02
