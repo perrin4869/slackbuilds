@@ -21,10 +21,13 @@ webhook() { # <project> <version>
 }
 
 @test "a release for a tracked package proposes it" {
-	run webhook mikefarah/yq v4.55.1
+	# A version no yq release will reach. The step compares the payload with the one
+	# in the tree and skips the package unless this is newer, so a real version here
+	# would make the test expire the day the tree overtakes it.
+	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq"'* ]]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"version":"4.55.1"'* ]]
+	[[ "$(printf '%s\n' "$output" | section output)" == *'"version":"9999.0.0"'* ]]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *NEEDS_UPDATE* ]]
 }
 
@@ -48,7 +51,7 @@ webhook() { # <project> <version>
 	cp -r "$dir/sbo/system/yq" "$dir/sbo/system/yq-variant"
 	cp "$dir/sbo/system/yq-variant/yq.info" "$dir/sbo/system/yq-variant/yq-variant.info"
 	cp "$dir/sbo/system/yq-variant/yq.SlackBuild" "$dir/sbo/system/yq-variant/yq-variant.SlackBuild"
-	run webhook mikefarah/yq v4.55.1
+	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq-variant"'* ]]
 	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq"'* ]]
