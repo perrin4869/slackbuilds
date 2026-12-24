@@ -12,8 +12,8 @@ on:
 # which would drop submissions when several merges land close together.
 
 # contents: read because nothing here writes to this repo - the fork push goes
-# through SUBMIT_TOKEN - and actions: write for the dispatch, which is the
-# one call that runs as the minted token.
+# through SUBMIT_TOKEN - and actions: write for the poll dispatch, which runs
+# as the minted token.
 permissions:
   contents: read
   actions: write
@@ -84,8 +84,8 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
-          # SUBMIT_TOKEN is the PAT every call uses; GITHUB_TOKEN is the
-          # minted one, for the dispatch alone.
+          # GITHUB_TOKEN is the minted token gh uses by default; SUBMIT_TOKEN is
+          # the PAT, prefixed onto the calls that leave this repo.
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SBO_FORK: ${{ vars.SBO_FORK }}
@@ -94,10 +94,6 @@ jobs:
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
-
-          # gh reads GH_TOKEN; the PAT is the default, and the dispatch is the one
-          # call that overrides it with the minted token.
-          export GH_TOKEN="$SUBMIT_TOKEN"
 
           summary_header 'Submit upstream' >> "$GITHUB_STEP_SUMMARY"
 
@@ -109,7 +105,7 @@ jobs:
           [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
             || die "$pkg_dir is not sbo/${CATEGORY}/${PRGNAM}, which packages/${prgnam}.conf declares"
 
-            current="$(upstream_version "$CATEGORY" "$PRGNAM")"
+            current="$(GH_TOKEN="$SUBMIT_TOKEN" upstream_version "$CATEGORY" "$PRGNAM")"
             if [ -z "$current" ]; then
               # New SlackBuilds go through the form on the slackbuilds.org website.
               log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
@@ -145,7 +141,7 @@ jobs:
             log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
             git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
             log "dispatching poll for a fresh update PR to review"
-            GH_TOKEN="$GITHUB_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
+            gh workflow run poll.yml -f "package=${PRGNAM}" \
               || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
             die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
           fi
@@ -153,7 +149,7 @@ jobs:
           # The push below is from a shallow clone, so its parent commit has
           # to exist on the fork. Syncing after the checkout guarantees the
           # fork is at or ahead of it.
-          gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
+          GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
 
           # The whole directory, not just the two files this pipeline writes: a
           # hand-made PR may add a patch or a doinst.sh, and a SlackBuild that
@@ -191,12 +187,12 @@ jobs:
 
           # Re-runs should reuse the open PR, not fail on "already exists".
           # Open only: a closed PR for this branch must not block a new one.
-          pr_url="$(gh pr list --repo "$UPSTREAM" --state open \
+          pr_url="$(GH_TOKEN="$SUBMIT_TOKEN" gh pr list --repo "$UPSTREAM" --state open \
             --head "${SBO_FORK%%/*}:${branch}" --json url -q '.[0].url // empty')"
           if [ -n "$pr_url" ]; then
             log "PR already open for $branch: $pr_url"
           else
-            pr_url="$(gh pr create \
+            pr_url="$(GH_TOKEN="$SUBMIT_TOKEN" gh pr create \
               --repo "$UPSTREAM" \
               --base "$UPSTREAM_REF" \
               --head "${SBO_FORK%%/*}:${branch}" \
