@@ -56,6 +56,9 @@ slackpkg install python-PyYAML
 bats tests/                  # from the repository root
 ```
 
+`AGENTS.md` is the same material from the other side: what talks to what, how to
+verify a change without GitHub, and the traps already hit.
+
 Elsewhere: `brew install bats-core` or `npm install -g bats` (that publication
 lags the tags), and `python3 -m pip install --user pyyaml`.
 
