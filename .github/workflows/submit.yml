@@ -42,11 +42,14 @@ jobs:
               # VERSION and BUILD live in these two files.
               mapfile -t files < <(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
                 'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild')
+              declare -A seen=()
               changed=()
               for f in "${files[@]}"; do
-                changed+=("${f%/*}")
+                d="${f%/*}"
+                [ -n "${seen[$d]:-}" ] && continue
+                seen[$d]=1
+                changed+=("$d")
               done
-              mapfile -t changed < <(printf '%s\n' "${changed[@]}" | sort -u)
             fi
 
             echo "packages=$(printf '%s\n' "${changed[@]}" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
