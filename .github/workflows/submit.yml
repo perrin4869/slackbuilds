@@ -103,29 +103,30 @@ jobs:
           [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
             || die "$pkg_dir is not sbo/${CATEGORY}/${PRGNAM}, which packages/${prgnam}.conf declares"
 
-            current="$(GH_TOKEN="$SUBMIT_TOKEN" upstream_version "$CATEGORY" "$PRGNAM")"
-            if [ -z "$current" ]; then
-              # New SlackBuilds go through the form on the slackbuilds.org website.
-              log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
-              summary_row "$PRGNAM" SKIPPED "not upstream" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
+          current="$(GH_TOKEN="$SUBMIT_TOKEN" upstream_version "$CATEGORY" "$PRGNAM")"
+          if [ -z "$current" ]; then
+            # New SlackBuilds go through the form on the slackbuilds.org website.
+            log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
+            summary_row "$PRGNAM" SKIPPED "not upstream" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
-            # A newer version, or a higher build for the same version.
-            build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
-              || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"
-            upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild")" \
-              || die "$PRGNAM: could not read BUILD from upstream's ${PRGNAM}.SlackBuild"
+          # A newer version, or a higher build for the same version.
+          build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
+            || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"
+          upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild")" \
+            || die "$PRGNAM: could not read BUILD from upstream's ${PRGNAM}.SlackBuild"
 
-            if version_gt "$version" "$current"; then
-              commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
-            elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
-              commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
-            else
-              log "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}"
-              summary_row "$PRGNAM" SKIPPED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
+          if version_gt "$version" "$current"; then
+            commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
+          elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
+            commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
+          else
+            log "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}"
+            summary_row "$PRGNAM" SKIPPED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           # What gets submitted is what was reviewed, so the only question is
           # whether upstream moved this package's directory in the meantime -
           # BASE_COMMIT is where update-pr.yml generated the reviewed copy
