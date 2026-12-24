@@ -9,6 +9,13 @@ export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_SYSTEM=/dev/null
 export GIT_CONFIG_NOSYSTEM=1
 
+# 1.5.0 is what these tests need (run with flags), and saying so silences bats'
+# own warning - where the bats at hand is new enough to be told (1.7.0+; SBo
+# packages 1.5.0, which has the feature but not the declaration).
+if declare -F bats_require_minimum_version >/dev/null; then
+	bats_require_minimum_version 1.5.0
+fi
+
 # A throwaway copy of everything the workflow steps and scripts read.
 repo_copy_full() {
 	local dir

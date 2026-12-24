@@ -65,8 +65,11 @@ throwaway environment and runs the suite from there - uv is the one that makes
 that a single command rather than a venv to create, activate and clean up.
 
 In CI, `tests.yml` uses `bats-core/bats-action` and installs PyYAML from
-`tests/requirements.txt`. The test files declare `bats_require_minimum_version
-1.5.0`, so a bats too old to run them says so instead of failing obscurely.
+`tests/requirements.txt`.
+
+bats 1.5.0 is the floor (`run` with flags, `--separate-stderr`); SBo packages
+exactly that. `tests/support.bash` asks for the minimum where bats is new enough
+to be asked (1.7.0+), which is what silences bats' warning about flags.
 
 ## Adding a package
 

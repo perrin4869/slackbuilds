@@ -3,7 +3,6 @@
 # the commit is authored by the package's maintainer, and the push always fails
 # here at the fork (there is none), which is what "would submit" means.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 # poll.yml's check step: which packages it scans, and what a manual run does.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

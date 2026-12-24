@@ -2,7 +2,6 @@
 # regenerate-package.sh: the two lines it rewrites, and the guards that catch it
 # failing to. A wget stub stands in for the source download.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

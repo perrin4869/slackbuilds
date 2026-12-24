@@ -2,7 +2,6 @@
 # sync-newreleases.yml's Sync step: what it adds, what it removes and what it
 # leaves alone, read off the request log the curl stub writes.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

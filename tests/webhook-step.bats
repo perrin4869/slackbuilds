@@ -2,7 +2,6 @@
 # webhook.yml's check step: which package a payload maps to, what the matrix
 # carries, and the two cases that must fail the run.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

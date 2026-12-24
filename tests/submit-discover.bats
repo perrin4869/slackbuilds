@@ -2,7 +2,6 @@
 # submit.yml's discover step: which package directories a push touched. Only a
 # modified .info or .SlackBuild counts, since VERSION and BUILD live there.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {

@@ -2,7 +2,6 @@
 # check-package.sh: every verdict, and the failures that must not read as
 # verdicts. gh is a stub whose answers come from the environment.
 
-bats_require_minimum_version 1.5.0
 load support
 
 setup() {
