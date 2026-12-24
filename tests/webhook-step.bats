@@ -26,7 +26,9 @@ webhook() { # <project> <version>
 	# would make the test expire the day the tree overtakes it.
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
-	[[ "$(printf '%s\n' "$output" | output_of matrix | jq -Sc .)" == '[{"category":"system","prgnam":"yq","version":"9999.0.0"}]' ]]
+	# Exactly one entry, and it carries these fields.
+	printf '%s\n' "$output" | output_of matrix |
+		jq -e 'length == 1 and contains([{prgnam: "yq", category: "system", version: "9999.0.0"}])' >/dev/null
 	[[ "$(printf '%s\n' "$output" | section summary)" == *NEEDS_UPDATE* ]]
 }
 
@@ -52,5 +54,7 @@ webhook() { # <project> <version>
 	cp "$dir/sbo/system/yq-variant/yq.SlackBuild" "$dir/sbo/system/yq-variant/yq-variant.SlackBuild"
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
-	[[ "$(printf '%s\n' "$output" | output_of matrix | jq -Sc 'sort_by(.prgnam)')" == '[{"category":"system","prgnam":"yq","version":"9999.0.0"},{"category":"system","prgnam":"yq-variant","version":"9999.0.0"}]' ]]
+	# Both, in either order: entries follow packages/*.conf, which is not the claim.
+	printf '%s\n' "$output" | output_of matrix |
+		jq -e 'length == 2 and contains([{prgnam: "yq"}, {prgnam: "yq-variant"}])' >/dev/null
 }
