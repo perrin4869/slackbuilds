@@ -37,7 +37,7 @@ dir="$(setup)"
 before="$(git -C "$dir" rev-parse HEAD)"
 sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 commit "$dir" bump > /dev/null
-assert_contains "$(discover "$dir" "$before" | section output)" '"sbo/system/yq"'
+assert_eq "$(discover "$dir" "$before" | section output)" 'packages=["sbo/system/yq"]'
 
 describe "a patch applied by the SlackBuild is discovered"
 dir="$(setup)"
@@ -45,7 +45,7 @@ before="$(git -C "$dir" rev-parse HEAD)"
 printf -- '--- a/x\n+++ b/x\n' > "$dir/sbo/system/yq/fix.patch"
 printf '\n# apply our patch\ncat "$CWD/fix.patch" | patch -p1\n' >> "$dir/sbo/system/yq/yq.SlackBuild"
 commit "$dir" patch > /dev/null
-assert_contains "$(discover "$dir" "$before" | section output)" '"sbo/system/yq"'
+assert_eq "$(discover "$dir" "$before" | section output)" 'packages=["sbo/system/yq"]'
 
 describe "a patch alone is not, since nothing carried it"
 dir="$(setup)"
@@ -59,7 +59,7 @@ dir="$(setup)"
 before="$(git -C "$dir" rev-parse HEAD)"
 sed -i 's/^BUILD=.*/BUILD=${BUILD:-2}/' "$dir/sbo/system/yq/yq.SlackBuild"
 commit "$dir" build > /dev/null
-assert_contains "$(discover "$dir" "$before" | section output)" '"sbo/system/yq"'
+assert_eq "$(discover "$dir" "$before" | section output)" 'packages=["sbo/system/yq"]'
 
 describe "two packages in one push are both discovered, without duplicates"
 dir="$(setup)"
@@ -70,9 +70,7 @@ cp "$dir/sbo/system/yq/yq.SlackBuild" "$dir/sbo/system/yq2/yq2.SlackBuild"
 sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 commit "$dir" two > /dev/null
 out="$(discover "$dir" "$before" | section output)"
-assert_contains "$out" '"sbo/system/yq"'
-assert_contains "$out" '"sbo/system/yq2"'
-assert_eq "$(printf '%s' "$out" | grep -o '"sbo/system/yq"' | wc -l)" "1"
+assert_eq "$out" 'packages=["sbo/system/yq","sbo/system/yq2"]'
 
 describe "a pushed branch with no before-commit discovers nothing"
 dir="$(setup)"

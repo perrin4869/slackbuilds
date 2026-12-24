@@ -51,7 +51,7 @@ jobs:
             if [ -z "$changed" ]; then
               echo "packages=[]" >> "$GITHUB_OUTPUT"
             else
-              echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c '[splits("\n")]')" \
+              echo "packages=$(printf '%s' "$changed" | jq -R -s -c '[splits("\n")]')" \
                 >> "$GITHUB_OUTPUT"
             fi
 
