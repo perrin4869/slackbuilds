@@ -49,7 +49,16 @@ run_step() { # <dir> <workflow> <job> <step> [VAR=VALUE ...]
 		"$dir/.github/workflows/$workflow" "$job" "$step"
 }
 
-# The stub commands, first on PATH.
+# The stub commands, first on PATH, then a fixed system path: never the caller's,
+# which can reach a real gh or nvchecker - neither lives under /usr/bin here - when
+# a stub stops answering. <dir>/stub is for a package-specific override.
 with_stubs() { # <dir> ; prints the PATH value to use
-	printf '%s/stub:%s/stubs:/usr/bin:/bin:/usr/sbin:/sbin' "$1" "$BATS_TEST_DIRNAME"
+	printf '%s/stub:%s/stubs:%s/bin:/usr/bin:/bin:/usr/sbin:/sbin' \
+		"$1" "$BATS_TEST_DIRNAME" "$BATS_TEST_DIRNAME"
+}
+
+# The same for a test file's setup(), which runs many steps.
+use_stubs() { # <dir>
+	PATH="$(with_stubs "$1")"
+	export PATH
 }

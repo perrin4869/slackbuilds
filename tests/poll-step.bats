@@ -20,7 +20,7 @@ STUB
 VERSION="4.53.6"'
 	export UPSTREAM_INFO="$upstream_info"
 	export GH_STUB="$dir/gh-scenario"
-	export PATH="$BATS_TEST_DIRNAME/stubs:$BATS_TEST_DIRNAME/bin:$PATH"
+	use_stubs "$dir"
 }
 
 # The harness prints the step's exit status; hand it back as this function's.

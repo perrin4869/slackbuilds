@@ -43,7 +43,7 @@ prepare() { # <our_version> <our_build> <up_version> <up_build>
 submit() {
 	local result rc
 	result="$(run_step "$dir" submit.yml submit submit \
-		PATH="$dir/stub:$BATS_TEST_DIRNAME/stubs:/usr/bin:/bin" \
+		PATH="$(with_stubs "$dir")" \
 		GITHUB_REPOSITORY=owner/repo SUBMIT_TOKEN=x GITHUB_TOKEN=x \
 		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq)"
 	rc="$(printf '%s\n' "$result" | section exit)"

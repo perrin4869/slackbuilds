@@ -19,7 +19,7 @@ STUB
 	export CURL_STUB="$dir/curl-scenario"
 	export CURL_LOG="$dir/calls"
 	: >"$dir/calls"
-	export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
+	use_stubs "$dir"
 }
 
 projects() { # the API listing to answer with
