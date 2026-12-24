@@ -10,3 +10,9 @@ updates:
     directory: "/.github/actions/setup-nvchecker"
     schedule:
       interval: "weekly"
+
+  # PyYAML, which the tests use to parse the workflows.
+  - package-ecosystem: "pip"
+    directory: "/tests"
+    schedule:
+      interval: "weekly"

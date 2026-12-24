@@ -32,12 +32,14 @@ jobs:
       - uses: actions/checkout@v7
 
       # tests/harness/run_step.py parses the workflows with PyYAML; the runner
-      # images do not always carry it.
+      # images do not always carry it. The cache key follows requirements.txt.
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
 
-      - run: python -m pip install pyyaml
+      - run: python -m pip install -r tests/requirements.txt
 
       - name: Run tests
         run: tests/run.sh
