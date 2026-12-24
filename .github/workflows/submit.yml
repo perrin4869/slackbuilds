@@ -153,7 +153,7 @@ jobs:
           fork_url="https://x-access-token:${SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
           (
             cd upstream
-            git checkout --quiet -b "$branch"
+            git switch --quiet -c "$branch"
             git add -A "${CATEGORY}/${PRGNAM}"
             git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \
               commit --quiet -m "$commit_msg"
