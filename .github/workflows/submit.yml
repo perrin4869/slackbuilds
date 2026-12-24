@@ -103,7 +103,7 @@ jobs:
           [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
             || die "$pkg_dir is not sbo/${CATEGORY}/${PRGNAM}, which packages/${prgnam}.conf declares"
 
-          current="$(GH_TOKEN="$SUBMIT_TOKEN" upstream_version "$CATEGORY" "$PRGNAM")"
+          current="$(upstream_version "$CATEGORY" "$PRGNAM")"
           if [ -z "$current" ]; then
             # New SlackBuilds go through the form on the slackbuilds.org website.
             log "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - a new package goes through the form, a rename needs the conf updated"
@@ -186,7 +186,7 @@ jobs:
 
           # Re-runs should reuse the open PR, not fail on "already exists".
           # Open only: a closed PR for this branch must not block a new one.
-          pr_url="$(GH_TOKEN="$SUBMIT_TOKEN" gh pr list --repo "$UPSTREAM" --state open \
+          pr_url="$(gh pr list --repo "$UPSTREAM" --state open \
             --head "${SBO_FORK%%/*}:${branch}" --json url -q '.[0].url // empty')"
           if [ -n "$pr_url" ]; then
             log "PR already open for $branch: $pr_url"
