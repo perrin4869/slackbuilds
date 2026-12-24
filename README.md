@@ -48,18 +48,25 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 
 ## Tests
 
-The suite needs [bats-core](https://github.com/bats-core/bats-core), then
-`bats tests/` from the repository root. Ways to get it:
+Two dependencies, bats-core and PyYAML, both available as packages on Slackware:
 
-- **Slackware**: `sbopkg -i bats-core` (SBo's `development/bats-core`).
-- **No install**: `git clone --depth 1 https://github.com/bats-core/bats-core` and
-  run `bats-core/bin/bats tests/` - `bin/bats` finds its libraries beside itself.
-- **npm**: `npm install -g bats`. Published from the same repository, but it lags
-  the GitHub tags (1.13.0 against 1.14.0).
-- **Homebrew**: `brew install bats-core`.
-- **CI**: `tests.yml` uses `bats-core/bats-action`, which installs the latest
-  release; the test files declare `bats_require_minimum_version 1.5.0`, so one
-  too old to run them fails with a clear message.
+```sh
+sbopkg -i bats-core          # SBo's development/bats-core
+slackpkg install python-PyYAML
+bats tests/                  # from the repository root
+```
+
+Elsewhere: `brew install bats-core` or `npm install -g bats` (that publication
+lags the tags), and `python3 -m pip install --user pyyaml`.
+
+No venv is needed for one library. If you would rather not touch the system
+interpreter at all, `uv run --with pyyaml bats tests/` installs PyYAML into a
+throwaway environment and runs the suite from there - uv is the one that makes
+that a single command rather than a venv to create, activate and clean up.
+
+In CI, `tests.yml` uses `bats-core/bats-action` and installs PyYAML from
+`tests/requirements.txt`. The test files declare `bats_require_minimum_version
+1.5.0`, so a bats too old to run them says so instead of failing obscurely.
 
 ## Adding a package
 
