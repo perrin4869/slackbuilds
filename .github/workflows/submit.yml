@@ -37,19 +37,18 @@ jobs:
             # All-zero before = the branch was just created, so nothing here is
             # a version bump.
             if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
-              changed=()
+              changed=""
             else
               # VERSION and BUILD live in these two files.
-              mapfile -t files < <(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
-                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild')
-              changed=()
-              for f in "${files[@]}"; do
-                changed+=("${f%/*}")
+              changed=""
+              for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
+                changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
               done
-              mapfile -t changed < <(printf '%s\n' "${changed[@]}" | sort -u)
+              changed="$(printf '%s' "$changed" | sort -u)"
             fi
 
-            echo "packages=$(printf '%s\n' "${changed[@]}" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
+            echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
               >> "$GITHUB_OUTPUT"
 
   submit:
