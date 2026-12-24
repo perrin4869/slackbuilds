@@ -45,6 +45,15 @@ jobs:
       # bumps, and the tests declare bats_require_minimum_version, so a runner
       # too old to run them says so. The four libraries it would install are
       # unused here.
+      #
+      # Latest is only true after a gap. The action caches on
+      # os-arch-bats-<bats-version>, so leaving the input unset gives a constant
+      # key, and a cache hit skips the step that resolves releases/latest. A run
+      # within 7 days of the last keeps the old bats indefinitely, which the
+      # active stretches do. Upstream bats-core/bats-action#77, at
+      # https://github.com/bats-core/bats-action/issues/77, would bump the
+      # pinned versions by PR and make this correct as written; until then see
+      # issue #29.
       - uses: bats-core/bats-action@4.1.0
         with:
           support-install: false
