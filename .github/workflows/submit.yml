@@ -96,6 +96,10 @@ jobs:
           prgnam="$(basename "$PACKAGE")"
           pkg_dir="$PACKAGE"
           version="$(info_get "$pkg_dir/${prgnam}.info" VERSION)"
+          maintainer="$(info_get "$pkg_dir/${prgnam}.info" MAINTAINER)"
+          email="$(info_get "$pkg_dir/${prgnam}.info" EMAIL)"
+          [ -n "$maintainer" ] && [ -n "$email" ] \
+            || die "$prgnam: ${prgnam}.info needs MAINTAINER and EMAIL"
           [ -n "$version" ] || die "$prgnam: couldn't read VERSION from $pkg_dir/${prgnam}.info"
           load_package_conf "packages/${prgnam}.conf"
           [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
@@ -155,7 +159,7 @@ jobs:
             cd upstream
             git switch --quiet -c "$branch"
             git add -A "${CATEGORY}/${PRGNAM}"
-            git -c user.name="Julian Grinblat" -c user.email="julian@dotcore.co.il" \
+            git -c user.name="$maintainer" -c user.email="$email" \
               commit --quiet -m "$commit_msg"
             git remote add fork "$fork_url"
             # Re-running this version overwrites the branch it pushed before.
