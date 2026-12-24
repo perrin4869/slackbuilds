@@ -54,6 +54,15 @@ printf -- '--- a/x\n+++ b/x\n' > "$dir/sbo/system/yq/fix.patch"
 commit "$dir" patch-only > /dev/null
 assert_eq "$(discover "$dir" "$before" | section output)" "packages=[]"
 
+describe "an added package is not a submission"
+dir="$(setup)"
+before="$(git -C "$dir" rev-parse HEAD)"
+mkdir -p "$dir/sbo/system/yq2"
+cp "$dir/sbo/system/yq/yq.info" "$dir/sbo/system/yq2/yq2.info"
+cp "$dir/sbo/system/yq/yq.SlackBuild" "$dir/sbo/system/yq2/yq2.SlackBuild"
+commit "$dir" added > /dev/null
+assert_eq "$(discover "$dir" "$before" | section output)" "packages=[]"
+
 describe "a BUILD bump alone is discovered"
 dir="$(setup)"
 before="$(git -C "$dir" rev-parse HEAD)"
@@ -63,12 +72,15 @@ assert_eq "$(discover "$dir" "$before" | section output)" 'packages=["sbo/system
 
 describe "two packages in one push are both discovered, without duplicates"
 dir="$(setup)"
-before="$(git -C "$dir" rev-parse HEAD)"
+# both packages have to exist before the range, or the second is an addition
 mkdir -p "$dir/sbo/system/yq2"
 cp "$dir/sbo/system/yq/yq.info" "$dir/sbo/system/yq2/yq2.info"
 cp "$dir/sbo/system/yq/yq.SlackBuild" "$dir/sbo/system/yq2/yq2.SlackBuild"
+commit "$dir" add yq2 > /dev/null
+before="$(git -C "$dir" rev-parse HEAD)"
 sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
-commit "$dir" two > /dev/null
+sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq2/yq2.info"
+commit "$dir" bump both > /dev/null
 out="$(discover "$dir" "$before" | section output)"
 assert_eq "$out" 'packages=["sbo/system/yq","sbo/system/yq2"]'
 
