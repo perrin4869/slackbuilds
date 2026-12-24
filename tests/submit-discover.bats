@@ -11,10 +11,6 @@ setup() {
 	git -C "$dir" -c user.email=t@t -c user.name=t commit -qm baseline
 }
 
-teardown() {
-	rm -rf "$dir"
-}
-
 before() {
 	git -C "$dir" rev-parse HEAD
 }

@@ -23,10 +23,6 @@ VERSION="4.53.6"'
 	export PATH="$BATS_TEST_DIRNAME/stubs:$BATS_TEST_DIRNAME/bin:$PATH"
 }
 
-teardown() {
-	rm -rf "$dir"
-}
-
 # The harness prints the step's exit status; hand it back as this function's.
 poll() { # [VAR=VALUE ...]
 	local result rc

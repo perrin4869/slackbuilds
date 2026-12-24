@@ -19,8 +19,8 @@ fi
 
 # A throwaway copy of everything the workflow steps and scripts read.
 repo_copy_full() {
-	local dir
-	dir="$(mktemp -d)"
+	local dir="$BATS_TEST_TMPDIR/copy"
+	mkdir -p "$dir"
 	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" \
 		"$BATS_TEST_DIRNAME/../sbo" "$BATS_TEST_DIRNAME/../.github" "$dir/"
 	printf '%s\n' "$dir"

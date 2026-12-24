@@ -22,10 +22,6 @@ STUB
 	export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
 }
 
-teardown() {
-	rm -rf "$dir"
-}
-
 projects() { # the API listing to answer with
 	printf '%s' "$1" >"$dir/projects.json"
 	export PROJECTS_FILE="$dir/projects.json"

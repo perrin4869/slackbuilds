@@ -28,10 +28,6 @@ STUB
 VERSION="4.53.6"'
 }
 
-teardown() {
-	rm -rf "$dir"
-}
-
 # The verdict comes on stdout, diagnostics on stderr.
 check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 	local tracked="$1" candidate="$2" frozen="$3"

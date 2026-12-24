@@ -19,10 +19,6 @@ STUB
 	chmod +x "$dir/stub/gh"
 }
 
-teardown() {
-	rm -rf "$dir"
-}
-
 # Our copy is at <our_version>/<our_build>, upstream at <up_version>/<up_build>.
 prepare() { # <our_version> <our_build> <up_version> <up_build>
 	printf '#!/bin/bash\nVERSION=${VERSION:-%s}\nBUILD=${BUILD:-%s}\n' "$3" "$4" \

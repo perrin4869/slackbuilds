@@ -7,11 +7,6 @@ load support
 setup() {
 	# shellcheck source=scripts/lib.sh
 	source "$BATS_TEST_DIRNAME/../scripts/lib.sh"
-	tmp="$(mktemp -d)"
-}
-
-teardown() {
-	rm -rf "$tmp"
 }
 
 @test "version_gt compares multi-digit components numerically" {
@@ -42,15 +37,15 @@ teardown() {
 }
 
 @test "info_get reads the quoted single-line form only" {
-	printf 'PRGNAM="yq"\nVERSION="4.53.6"\nDOWNLOAD="x"\nMD5SUM="y"\n' >"$tmp/ok.info"
-	[ "$(info_get "$tmp/ok.info" VERSION)" = "4.53.6" ]
-	[ -z "$(info_get "$tmp/ok.info" REQUIRES)" ]
+	printf 'PRGNAM="yq"\nVERSION="4.53.6"\nDOWNLOAD="x"\nMD5SUM="y"\n' >"$BATS_TEST_TMPDIR/ok.info"
+	[ "$(info_get "$BATS_TEST_TMPDIR/ok.info" VERSION)" = "4.53.6" ]
+	[ -z "$(info_get "$BATS_TEST_TMPDIR/ok.info" REQUIRES)" ]
 
-	printf 'VERSION=4.53.6\n' >"$tmp/bare.info"
-	[ -z "$(info_get "$tmp/bare.info" VERSION)" ]
+	printf 'VERSION=4.53.6\n' >"$BATS_TEST_TMPDIR/bare.info"
+	[ -z "$(info_get "$BATS_TEST_TMPDIR/bare.info" VERSION)" ]
 
-	printf 'VERSION="4.53.6" \n' >"$tmp/spaced.info"
-	[ -z "$(info_get "$tmp/spaced.info" VERSION)" ]
+	printf 'VERSION="4.53.6" \n' >"$BATS_TEST_TMPDIR/spaced.info"
+	[ -z "$(info_get "$BATS_TEST_TMPDIR/spaced.info" VERSION)" ]
 }
 
 @test "provider_of maps the hosts with a tag API" {
@@ -77,10 +72,10 @@ teardown() {
 }
 
 @test "build_of reads the number out of BUILD=\${BUILD:-N}" {
-	printf '#!/bin/bash\nBUILD=${BUILD:-7}\n' >"$tmp/with"
-	[ "$(build_of "$tmp/with")" = 7 ]
+	printf '#!/bin/bash\nBUILD=${BUILD:-7}\n' >"$BATS_TEST_TMPDIR/with"
+	[ "$(build_of "$BATS_TEST_TMPDIR/with")" = 7 ]
 
-	printf '#!/bin/bash\nBUILD=7\n' >"$tmp/literal"
-	run build_of "$tmp/literal"
+	printf '#!/bin/bash\nBUILD=7\n' >"$BATS_TEST_TMPDIR/literal"
+	run build_of "$BATS_TEST_TMPDIR/literal"
 	[ "$status" -eq 1 ]
 }

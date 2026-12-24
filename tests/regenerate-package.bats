@@ -5,7 +5,8 @@
 load support
 
 setup() {
-	dir="$(mktemp -d)"
+	dir="$BATS_TEST_TMPDIR/pkg"
+	mkdir -p "$dir"
 	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" "$dir/"
 	mkdir -p "$dir/upstream/system/yq" "$dir/out"
 	printf 'PRGNAM="yq"\nVERSION="1.0.0"\nHOMEPAGE="https://example.invalid"\nREQUIRES=""\nMAINTAINER="m"\nEMAIL="e"\nDOWNLOAD="x"\nMD5SUM="y"\n' \
@@ -15,10 +16,6 @@ setup() {
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
 	export WGET_PAYLOAD="$dir/payload"
 	export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
-}
-
-teardown() {
-	rm -rf "$dir"
 }
 
 regenerate() { # [VAR=VALUE ...]
