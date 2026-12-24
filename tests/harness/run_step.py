@@ -5,18 +5,21 @@ usage: run_step.py <workflow.yml> <job> <step-id-or-name>
 The step's script is executed with bash -e -c in $RUN_CWD (default: the
 repository root), inheriting the harness's own environment, so a caller hands it
 what the runner would - `PACKAGE=yq python3 run_step.py ...` stands in for the
-env: block and for ${{ }} inputs. Prints:
+env: block and for ${{ }} inputs. Prints one JSON object, which
+`tests/support.bash` reads with its `section` helper:
 
-    exit=<status>
-    --- output ---
-    <contents of $GITHUB_OUTPUT>
-    --- summary ---
-    <contents of $GITHUB_STEP_SUMMARY>
+    {"exit": 0, "output": "<what the step wrote to $GITHUB_OUTPUT>",
+     "summary": "<what it wrote to $GITHUB_STEP_SUMMARY>", "stderr": ""}
+
+One object rather than a delimited dump, because the step's own output otherwise
+collides with the harness's: a step that prints `--- output ---` ends the section
+early, and one that prints `exit=0` is read as the status.
 
 The point is to exercise the shell a step actually runs, which is where the
 logic lives. It does not evaluate expressions, matrices or job dependencies.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -70,14 +73,17 @@ def main(argv):
             pass_fds=(out.fileno(), summary.fileno()),
         )
 
-        print(f"exit={result.returncode}")
-        print("--- output ---")
-        print(_written(out).rstrip("\n"))
-        print("--- summary ---")
-        print(_written(summary).rstrip("\n"))
-        if result.stderr.strip():
-            print("--- stderr ---")
-            print(result.stderr.rstrip("\n"))
+        print(
+            json.dumps(
+                {
+                    "exit": result.returncode,
+                    "output": _written(out),
+                    "summary": _written(summary),
+                    "stderr": result.stderr,
+                },
+                indent=2,
+            )
+        )
 
     return 0
 

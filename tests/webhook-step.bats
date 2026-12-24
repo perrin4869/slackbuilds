@@ -29,7 +29,7 @@ webhook() { # <project> <version>
 		GITHUB_REPOSITORY=owner/repo \
 		python3 "$BATS_TEST_DIRNAME/harness/run_step.py" \
 		"$dir/.github/workflows/webhook.yml" webhook webhook)"
-	rc="$(printf '%s\n' "$result" | sed -n 's/^exit=//p')"
+	rc="$(printf '%s\n' "$result" | section exit)"
 	printf '%s\n' "$result"
 	return "$rc"
 }

@@ -48,18 +48,23 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 
 ## Tests
 
-Two dependencies, bats-core and PyYAML, both available as packages on Slackware:
+Three dependencies: bats-core and PyYAML from SBo, plus jq, which `-current` ships in
+its base system (before that, `d/jq` comes from SBo):
 
 ```sh
 sbopkg -i bats-core          # SBo's development/bats-core
 slackpkg install python-PyYAML
+sbopkg -i jq                 # base as d/jq since -current
 bats tests/                  # from the repository root
 ```
+
+PyYAML is how the harness reads a workflow; jq is how the tests read back what a
+step wrote.
 
 `AGENTS.md` is the same material from the other side: what talks to what, how to
 verify a change without GitHub, and the traps already hit.
 
-Elsewhere: `brew install bats-core` or `npm install -g bats` (that publication
+Elsewhere: `brew install bats-core jq` or `npm install -g bats` (that publication
 lags the tags), and `python3 -m pip install --user pyyaml`.
 
 No venv is needed for one library. If you would rather not touch the system

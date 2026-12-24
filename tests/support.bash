@@ -32,9 +32,12 @@ repo_copy_full() {
 	printf '%s\n' "$dir"
 }
 
-# One section of run_step.py's output: output, summary or stderr.
+# One field of run_step.py's output: exit, output, summary or stderr. The harness
+# prints JSON rather than delimited sections, so a step that writes a line reading
+# `--- output ---` cannot split its own dump, nor can an `exit=` of its own be
+# mistaken for the status.
 section() { # <name>
-	awk -v want="--- $1 ---" '$0 == want { printing = 1; next } /^--- / { printing = 0 } printing'
+	jq -r ".$1"
 }
 
 # Run one step's body, as a runner would: the environment it inherits is this

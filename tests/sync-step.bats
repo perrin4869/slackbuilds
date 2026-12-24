@@ -33,7 +33,7 @@ sync() {
 	result="$(env NEWRELEASES_API_KEY=k NEWRELEASES_WEBHOOK_ID=hook \
 		python3 "$BATS_TEST_DIRNAME/harness/run_step.py" \
 		"$dir/.github/workflows/sync-newreleases.yml" sync "Sync")"
-	rc="$(printf '%s\n' "$result" | sed -n 's/^exit=//p')"
+	rc="$(printf '%s\n' "$result" | section exit)"
 	printf '%s\n' "$result"
 	return "$rc"
 }

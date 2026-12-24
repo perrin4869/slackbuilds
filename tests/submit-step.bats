@@ -46,7 +46,7 @@ submit() {
 		PATH="$dir/stub:$BATS_TEST_DIRNAME/stubs:/usr/bin:/bin" \
 		GITHUB_REPOSITORY=owner/repo SUBMIT_TOKEN=x GITHUB_TOKEN=x \
 		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq)"
-	rc="$(printf '%s\n' "$result" | sed -n 's/^exit=//p')"
+	rc="$(printf '%s\n' "$result" | section exit)"
 	printf '%s\n' "$result"
 	return "$rc"
 }

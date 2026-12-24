@@ -70,7 +70,9 @@ Shell:
   differs; `--checksum` is what makes it compare. `cp -a` never skips.
 - `git` prefers environment over config, and a repository whose global config
   signs commits will ask for the signing key: this machine's is on a YubiKey, so
-  fixture commits prompt for a PIN unless `GIT_CONFIG_GLOBAL=/dev/null`.
+  fixture commits prompt for a PIN unless the tests' `HOME` and
+  `XDG_CONFIG_HOME` are moved off the real ones, which is what `support.bash`
+  does now - it also hides `~/.ssh/config` and `~/.netrc` from the steps.
 
 GitHub Actions:
 
