@@ -44,9 +44,21 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   behaviour, `check-package.sh`'s verdicts, `regenerate-package.sh`'s guards,
   and the step bodies themselves, extracted from the workflows by
   `tests/harness/run_step.py` and run against stubs of `gh`, `curl`, `wget` and
-  `nvchecker`. Locally that needs bats (SBo's `development/bats-core`): run
-  `bats tests/` from the repository root. Expressions, matrices and job
-  dependencies still need a real run.
+  `nvchecker`. Expressions, matrices and job dependencies still need a real run.
+
+## Tests
+
+The suite needs [bats-core](https://github.com/bats-core/bats-core), then
+`bats tests/` from the repository root. Ways to get it:
+
+- **Slackware**: `sbopkg -i bats-core` (SBo's `development/bats-core`).
+- **No install**: `git clone --depth 1 https://github.com/bats-core/bats-core` and
+  run `bats-core/bin/bats tests/` - `bin/bats` finds its libraries beside itself.
+- **npm**: `npm install -g bats`. Published from the same repository, but it lags
+  the GitHub tags (1.13.0 against 1.14.0).
+- **Homebrew**: `brew install bats-core`.
+- **CI**: `tests.yml` downloads the pinned release tarball and puts its `bin` on
+  `PATH`, so no package manager and no root.
 
 ## Adding a package
 

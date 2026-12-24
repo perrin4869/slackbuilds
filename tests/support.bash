@@ -1,5 +1,14 @@
 # Fixtures shared by the tests, loaded with `load support`.
 
+# The tests make their own repositories; the caller's configuration - commit
+# signing, hooks, a signing key on a hardware token - must not decide whether
+# they work. GIT_AUTHOR_* and GIT_COMMITTER_* are deliberately not set, since
+# git prefers them over any `-c user.name`, which submit-step asserts comes from
+# the package's .info.
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+export GIT_CONFIG_NOSYSTEM=1
+
 # A throwaway copy of everything the workflow steps and scripts read.
 repo_copy_full() {
 	local dir
