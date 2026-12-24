@@ -20,7 +20,6 @@ logic lives. It does not evaluate expressions, matrices or job dependencies.
 import os
 import subprocess
 import sys
-import tempfile
 
 import yaml
 
@@ -48,15 +47,14 @@ def main(argv):
 
     env = dict(os.environ)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "output")
-        summary = os.path.join(tmp, "summary")
-        open(out, "w").close()
-        open(summary, "w").close()
-        # Always fresh files, as a runner does: an inherited value would send
-        # the step's output somewhere the harness cannot report.
-        env["GITHUB_OUTPUT"] = out
-        env["GITHUB_STEP_SUMMARY"] = summary
+    # Anonymous files rather than a temp directory: the step still writes to a
+    # path ($GITHUB_OUTPUT, $GITHUB_STEP_SUMMARY), the kernel keeps it in memory,
+    # and nothing has to be cleaned up.
+    out_fd = os.memfd_create("output")
+    summary_fd = os.memfd_create("summary")
+    try:
+        env["GITHUB_OUTPUT"] = f"/proc/self/fd/{out_fd}"
+        env["GITHUB_STEP_SUMMARY"] = f"/proc/self/fd/{summary_fd}"
 
         cwd = env.get("RUN_CWD") or os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.abspath(path)))
@@ -68,18 +66,27 @@ def main(argv):
             cwd=cwd,
             text=True,
             capture_output=True,
+            pass_fds=(out_fd, summary_fd),
         )
 
         print(f"exit={result.returncode}")
         print("--- output ---")
-        print(open(out).read().rstrip("\n"))
+        print(_read(out_fd).rstrip("\n"))
         print("--- summary ---")
-        print(open(summary).read().rstrip("\n"))
+        print(_read(summary_fd).rstrip("\n"))
         if result.stderr.strip():
             print("--- stderr ---")
             print(result.stderr.rstrip("\n"))
+    finally:
+        os.close(out_fd)
+        os.close(summary_fd)
 
     return 0
+
+
+def _read(fd: int) -> str:
+    """Everything written to an anonymous file."""
+    return os.pread(fd, os.fstat(fd).st_size, 0).decode()
 
 
 if __name__ == "__main__":
