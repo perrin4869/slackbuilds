@@ -11,8 +11,7 @@ on:
 # No concurrency group: GitHub cancels all but one pending run per group,
 # which would drop submissions when several merges land close together.
 
-# Nothing here writes to this repo, so contents is read; the work happens
-# in other repositories, as SUBMIT_TOKEN. actions: write is the dispatch.
+# actions: write is for the poll dispatch.
 permissions:
   contents: read
   actions: write
