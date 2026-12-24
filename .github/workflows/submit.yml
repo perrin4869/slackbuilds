@@ -34,25 +34,23 @@ jobs:
           set -euo pipefail
           source scripts/lib.sh
 
-          # All-zero before = the branch was just created, so nothing here is
-          # a version bump.
-          if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
-            changed=""
-          else
-            # VERSION and BUILD are the only things worth submitting, and both live
-            # in these two files. A patch or a doinst.sh comes along with them when a
-            # version changes; on its own it is a rebuild, which goes through the form
-            # on the website rather than here.
-            changed=""
-            for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
-              'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
-              changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
-            done
-            changed="$(printf '%s' "$changed" | sort -u)"
-          fi
+            # All-zero before = the branch was just created, so nothing here is
+            # a version bump.
+            if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
+              changed=()
+            else
+              # VERSION and BUILD live in these two files.
+              mapfile -t files < <(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild')
+              changed=()
+              for f in "${files[@]}"; do
+                changed+=("${f%/*}")
+              done
+              mapfile -t changed < <(printf '%s\n' "${changed[@]}" | sort -u)
+            fi
 
-          echo "packages=$(printf '%s\n' "$changed" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
-            >> "$GITHUB_OUTPUT"
+            echo "packages=$(printf '%s\n' "${changed[@]}" | jq -R -s -c '[splits("\n") | select(length > 0)]')" \
+              >> "$GITHUB_OUTPUT"
 
   submit:
     name: ${{ matrix.package }}
