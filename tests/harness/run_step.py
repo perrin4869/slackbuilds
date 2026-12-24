@@ -49,12 +49,13 @@ def main(argv):
 
     # Anonymous files rather than a temp directory: the step still writes to a
     # path ($GITHUB_OUTPUT, $GITHUB_STEP_SUMMARY), the kernel keeps it in memory,
-    # and nothing has to be cleaned up.
-    out_fd = os.memfd_create("output")
-    summary_fd = os.memfd_create("summary")
-    try:
-        env["GITHUB_OUTPUT"] = f"/proc/self/fd/{out_fd}"
-        env["GITHUB_STEP_SUMMARY"] = f"/proc/self/fd/{summary_fd}"
+    # and the file objects close them on the way out.
+    with (
+        os.fdopen(os.memfd_create("output"), "w+b") as out,
+        os.fdopen(os.memfd_create("summary"), "w+b") as summary,
+    ):
+        env["GITHUB_OUTPUT"] = f"/proc/self/fd/{out.fileno()}"
+        env["GITHUB_STEP_SUMMARY"] = f"/proc/self/fd/{summary.fileno()}"
 
         cwd = env.get("RUN_CWD") or os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.abspath(path)))
@@ -66,27 +67,25 @@ def main(argv):
             cwd=cwd,
             text=True,
             capture_output=True,
-            pass_fds=(out_fd, summary_fd),
+            pass_fds=(out.fileno(), summary.fileno()),
         )
 
         print(f"exit={result.returncode}")
         print("--- output ---")
-        print(_read(out_fd).rstrip("\n"))
+        print(_written(out).rstrip("\n"))
         print("--- summary ---")
-        print(_read(summary_fd).rstrip("\n"))
+        print(_written(summary).rstrip("\n"))
         if result.stderr.strip():
             print("--- stderr ---")
             print(result.stderr.rstrip("\n"))
-    finally:
-        os.close(out_fd)
-        os.close(summary_fd)
 
     return 0
 
 
-def _read(fd: int) -> str:
-    """Everything written to an anonymous file."""
-    return os.pread(fd, os.fstat(fd).st_size, 0).decode()
+def _written(f) -> str:
+    """Everything the step appended to one of those files."""
+    f.seek(0)
+    return f.read().decode()
 
 
 if __name__ == "__main__":
