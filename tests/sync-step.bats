@@ -9,7 +9,8 @@ setup() {
 	export CURL_STUB="$BATS_TEST_DIRNAME/scenarios/curl.sh"
 	export CURL_LOG="$dir/calls"
 	: >"$dir/calls"
-	use_stubs "$dir"
+	# shellcheck disable=SC2155  # with_stubs only prints
+	export PATH="$(with_stubs "$dir")"
 }
 
 projects() { # the API listing to answer with

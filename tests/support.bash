@@ -56,9 +56,3 @@ with_stubs() { # <dir> ; prints the PATH value to use
 	printf '%s/stub:%s/stubs:%s/bin:/usr/bin:/bin:/usr/sbin:/sbin' \
 		"$1" "$BATS_TEST_DIRNAME" "$BATS_TEST_DIRNAME"
 }
-
-# The same for a test file's setup(), which runs many steps.
-use_stubs() { # <dir>
-	PATH="$(with_stubs "$1")"
-	export PATH
-}

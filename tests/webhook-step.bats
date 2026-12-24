@@ -9,7 +9,8 @@ setup() {
 	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh"
 	export UPSTREAM_INFO='PRGNAM="yq"
 VERSION="4.53.6"'
-	use_stubs "$dir"
+	# shellcheck disable=SC2155  # with_stubs only prints
+	export PATH="$(with_stubs "$dir")"
 }
 
 # The harness prints the step's exit status; hand it back as this function's.

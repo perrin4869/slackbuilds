@@ -15,7 +15,8 @@ setup() {
 	printf 'tarball payload\n' >"$dir/payload"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
 	export WGET_PAYLOAD="$dir/payload"
-	use_stubs "$dir"
+	# shellcheck disable=SC2155  # with_stubs only prints
+	export PATH="$(with_stubs "$dir")"
 }
 
 regenerate() { # [VAR=VALUE ...]
