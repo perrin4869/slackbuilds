@@ -38,7 +38,7 @@ run_webhook() { # <dir> <project> <version> [KEY=VALUE ...]
 VERSION="4.53.6"' \
         RUN_CWD="$dir" python3 "$RUN_STEP" "$dir/.github/workflows/webhook.yml" webhook webhook \
         PROVIDER=github PROJECT="$project" VERSION="$version" GH_TOKEN=x \
-        GITHUB_REPOSITORY=perrin4869/slackbuilds 2> /tmp/webhook.stderr
+        GITHUB_REPOSITORY=owner/repo 2> /tmp/webhook.stderr
 }
 
 describe "a release for a tracked package proposes it"

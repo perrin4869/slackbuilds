@@ -57,7 +57,6 @@ def main(argv):
         # the step's output somewhere the harness cannot report.
         env["GITHUB_OUTPUT"] = out
         env["GITHUB_STEP_SUMMARY"] = summary
-        env.setdefault("GITHUB_REPOSITORY", "perrin4869/slackbuilds")
 
         cwd = env.get("RUN_CWD") or os.path.dirname(
             os.path.dirname(os.path.dirname(os.path.abspath(path)))

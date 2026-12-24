@@ -38,7 +38,7 @@ run_poll() { # <dir> [KEY=VALUE ...]
     env "$@" PATH="$STUBS:$PATH" GH_STUB="$gh_scenario" \
         UPSTREAM_INFO="$(upstream yq 4.53.6)" \
         RUN_CWD="$dir" python3 "$RUN_STEP" "$dir/.github/workflows/poll.yml" poll check \
-        GITHUB_REPOSITORY=perrin4869/slackbuilds 2> /tmp/poll.stderr
+        GITHUB_REPOSITORY=owner/repo 2> /tmp/poll.stderr
 }
 
 describe "the schedule checks only the hosts without a tag API"
