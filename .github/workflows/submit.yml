@@ -12,9 +12,11 @@ on:
 # which would drop submissions when several merges land close together.
 
 # contents: read because nothing here writes to this repo - the fork push goes
-# through SUBMIT_TOKEN.
+# through SUBMIT_TOKEN - and actions: write for the dispatch, which is the
+# one call that runs as the minted token.
 permissions:
   contents: read
+  actions: write
 
 jobs:
   discover:
@@ -82,8 +84,10 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
-          # The one credential this step uses, for git and for gh alike.
+          # SUBMIT_TOKEN is the PAT every call uses; GITHUB_TOKEN is the
+          # minted one, for the dispatch alone.
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SBO_FORK: ${{ vars.SBO_FORK }}
           PACKAGE: ${{ matrix.package }}
         run: |
@@ -91,8 +95,8 @@ jobs:
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
 
-          # gh reads GH_TOKEN; every call here runs as the PAT, the dispatch
-          # included, so it is exported once instead of passed per call.
+          # gh reads GH_TOKEN; the PAT is the default, and the dispatch is the one
+          # call that overrides it with the minted token.
           export GH_TOKEN="$SUBMIT_TOKEN"
 
           summary_header 'Submit upstream' >> "$GITHUB_STEP_SUMMARY"
@@ -141,7 +145,7 @@ jobs:
             log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
             git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
             log "dispatching poll for a fresh update PR to review"
-            gh workflow run poll.yml -f "package=${PRGNAM}" \
+            GH_TOKEN="$GITHUB_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
               || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
             die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
           fi
