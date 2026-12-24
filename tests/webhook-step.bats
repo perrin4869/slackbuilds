@@ -34,7 +34,7 @@ webhook() { # <project> <version>
 	run webhook mikefarah/yq bogus-tag
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
-	[ "$(printf '%s\n' "$output" | section output)" = "matrix=[]" ]
+	[ "$(printf '%s\n' "$output" | output_of matrix)" = "[]" ]
 }
 
 @test "a project no conf claims fails the run" {

@@ -30,8 +30,7 @@ poll() { # [VAR=VALUE ...]
 @test "a manual run checks the named package, tag API or not" {
 	run poll STUB_VERSION=v9999.0.0 PACKAGE=yq
 	[ "$status" -eq 0 ]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq"'* ]]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"version":"9999.0.0"'* ]]
+	[[ "$(printf '%s\n' "$output" | output_of matrix | jq -Sc .)" == '[{"category":"system","prgnam":"yq","version":"9999.0.0"}]' ]]
 }
 
 @test "a package name that does not exist stops the run" {
