@@ -41,15 +41,15 @@ jobs:
 
       - run: python -m pip install -r tests/requirements.txt
 
-      # Pinned rather than whatever apt serves, and no root needed: bats runs
-      # straight from its unpacked tree.
-      - name: Install bats
-        env:
-          BATS_VERSION: 1.14.0
-        run: |
-          curl -sSL "https://github.com/bats-core/bats-core/archive/refs/tags/v${BATS_VERSION}.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/bats-core-${BATS_VERSION}/bin" >> "$GITHUB_PATH"
+      # Version pinned, because the action defaults to the latest release. The
+      # four batteries it would otherwise install are unused here.
+      - uses: bats-core/bats-action@4.1.0
+        with:
+          bats-version: 1.14.0
+          support-install: false
+          assert-install: false
+          detik-install: false
+          file-install: false
 
       - name: Run tests
         run: bats --print-output-on-failure tests/

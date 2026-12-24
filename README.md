@@ -57,8 +57,8 @@ The suite needs [bats-core](https://github.com/bats-core/bats-core), then
 - **npm**: `npm install -g bats`. Published from the same repository, but it lags
   the GitHub tags (1.13.0 against 1.14.0).
 - **Homebrew**: `brew install bats-core`.
-- **CI**: `tests.yml` downloads the pinned release tarball and puts its `bin` on
-  `PATH`, so no package manager and no root.
+- **CI**: `tests.yml` uses `bats-core/bats-action`, with the version pinned
+  because the action otherwise takes the latest release.
 
 ## Adding a package
 
