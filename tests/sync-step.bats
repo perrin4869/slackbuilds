@@ -18,15 +18,10 @@ projects() { # the API listing to answer with
 	export PROJECTS_FILE="$dir/projects.json"
 }
 
-# The harness prints the step's exit status; hand it back as this function's.
+# The harness exits with the step's status, so `run sync` leaves it in $status.
 sync() {
-	local result rc
-	result="$(env NEWRELEASES_API_KEY=k NEWRELEASES_WEBHOOK_ID=hook \
-		python3 "$BATS_TEST_DIRNAME/harness/run_step.py" \
-		"$dir/.github/workflows/sync-newreleases.yml" sync "Sync")"
-	rc="$(printf '%s\n' "$result" | section exit)"
-	printf '%s\n' "$result"
-	return "$rc"
+	run_step "$dir" sync-newreleases.yml sync Sync \
+		NEWRELEASES_API_KEY=k NEWRELEASES_WEBHOOK_ID=hook
 }
 
 @test "an empty listing has every trackable package added" {

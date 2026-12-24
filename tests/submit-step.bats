@@ -30,18 +30,12 @@ prepare() { # <our_version> <our_build> <up_version> <up_build>
 	export UPSTREAM_INFO
 }
 
-# The harness prints the step's exit status rather than returning it, so this
-# hands it back as its own status and leaves the text in $output for the
-# section reader.
+# The harness exits with the step's status, so `run submit` leaves it in $status.
 submit() {
-	local result rc
-	result="$(run_step "$dir" submit.yml submit submit \
+	run_step "$dir" submit.yml submit submit \
 		PATH="$(with_stubs "$dir")" \
 		GITHUB_REPOSITORY=owner/repo SUBMIT_TOKEN=x GITHUB_TOKEN=x \
-		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq)"
-	rc="$(printf '%s\n' "$result" | section exit)"
-	printf '%s\n' "$result"
-	return "$rc"
+		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq
 }
 
 @test "a newer version is submitted" {

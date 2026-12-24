@@ -14,15 +14,9 @@ VERSION="4.53.6"'
 	export PATH="$(with_stubs "$dir")"
 }
 
-# The harness prints the step's exit status; hand it back as this function's.
+# The harness exits with the step's status, so `run poll` leaves it in $status.
 poll() { # [VAR=VALUE ...]
-	local result rc
-	result="$(env "$@" GITHUB_REPOSITORY=owner/repo \
-		python3 "$BATS_TEST_DIRNAME/harness/run_step.py" \
-		"$dir/.github/workflows/poll.yml" poll check)"
-	rc="$(printf '%s\n' "$result" | section exit)"
-	printf '%s\n' "$result"
-	return "$rc"
+	run_step "$dir" poll.yml poll check GITHUB_REPOSITORY=owner/repo "$@"
 }
 
 @test "the schedule checks only the hosts without a tag API" {

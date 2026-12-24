@@ -17,6 +17,10 @@ early, and one that prints `exit=0` is read as the status.
 
 The point is to exercise the shell a step actually runs, which is where the
 logic lives. It does not evaluate expressions, matrices or job dependencies.
+
+Exits with the step's own status, so `run run_step ...` leaves it in $status.
+64 means the harness was called wrongly - no such job or step, no run: body - and
+is distinct from any step's exit.
 """
 
 import json
@@ -30,7 +34,7 @@ import yaml
 def main(argv):
     if len(argv) < 4:
         print(__doc__.strip(), file=sys.stderr)
-        return 2
+        return 64
 
     path, job, step_id = argv[1:4]
     with open(path) as f:
@@ -43,10 +47,10 @@ def main(argv):
     if step is None:
         names = [s.get("id") or s.get("name") for s in steps]
         print(f"no step {step_id!r} in {job}; steps are: {names}", file=sys.stderr)
-        return 2
+        return 64
     if "run" not in step:
         print(f"step {step_id!r} has no run: body", file=sys.stderr)
-        return 2
+        return 64
 
     env = dict(os.environ)
 
@@ -85,7 +89,7 @@ def main(argv):
             )
         )
 
-    return 0
+    return result.returncode
 
 
 def _written(f) -> str:

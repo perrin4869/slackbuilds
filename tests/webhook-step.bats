@@ -13,16 +13,11 @@ VERSION="4.53.6"'
 	export PATH="$(with_stubs "$dir")"
 }
 
-# The harness prints the step's exit status; hand it back as this function's.
+# The harness exits with the step's status, so `run webhook` leaves it in $status.
 webhook() { # <project> <version>
-	local result rc
-	result="$(env PROVIDER=github PROJECT="$1" VERSION="$2" GH_TOKEN=x \
-		GITHUB_REPOSITORY=owner/repo \
-		python3 "$BATS_TEST_DIRNAME/harness/run_step.py" \
-		"$dir/.github/workflows/webhook.yml" webhook webhook)"
-	rc="$(printf '%s\n' "$result" | section exit)"
-	printf '%s\n' "$result"
-	return "$rc"
+	run_step "$dir" webhook.yml webhook webhook \
+		PROVIDER=github PROJECT="$1" VERSION="$2" GH_TOKEN=x \
+		GITHUB_REPOSITORY=owner/repo
 }
 
 @test "a release for a tracked package proposes it" {
