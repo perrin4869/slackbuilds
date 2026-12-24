@@ -40,10 +40,10 @@ section() { # <name>
 	jq -r ".$1"
 }
 
-# One name the step wrote to $GITHUB_OUTPUT, which the runner gives as a file of
-# NAME=value lines. Reads run_step.py's JSON on stdin, like section.
+# One name out of a $GITHUB_OUTPUT body, which the runner gives as a file of
+# NAME=value lines: `section output | output_of matrix`.
 output_of() { # <name>
-	jq -r .output | sed -n "s/^$1=//p"
+	sed -n "s/^$1=//p"
 }
 
 # Run one step's body, as a runner would: the environment it inherits is this

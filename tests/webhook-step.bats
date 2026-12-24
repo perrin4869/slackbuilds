@@ -27,7 +27,7 @@ webhook() { # <project> <version>
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Exactly one entry, and it carries these fields.
-	printf '%s\n' "$output" | output_of matrix |
+	printf '%s\n' "$output" | section output | output_of matrix |
 		jq -e 'length == 1 and contains([{prgnam: "yq", category: "system", version: "9999.0.0"}])' >/dev/null
 	[[ "$(printf '%s\n' "$output" | section summary)" == *NEEDS_UPDATE* ]]
 }
@@ -36,7 +36,7 @@ webhook() { # <project> <version>
 	run webhook mikefarah/yq bogus-tag
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
-	printf '%s\n' "$output" | output_of matrix | jq -e 'length == 0' >/dev/null
+	printf '%s\n' "$output" | section output | output_of matrix | jq -e 'length == 0' >/dev/null
 }
 
 @test "a project no conf claims fails the run" {
@@ -55,6 +55,6 @@ webhook() { # <project> <version>
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Both, in either order: entries follow packages/*.conf, which is not the claim.
-	printf '%s\n' "$output" | output_of matrix |
+	printf '%s\n' "$output" | section output | output_of matrix |
 		jq -e 'length == 2 and contains([{prgnam: "yq"}, {prgnam: "yq-variant"}])' >/dev/null
 }
