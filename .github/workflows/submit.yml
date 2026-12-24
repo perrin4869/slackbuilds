@@ -12,10 +12,9 @@ on:
 # which would drop submissions when several merges land close together.
 
 # contents: read because nothing here writes to this repo - the fork push goes
-# through SUBMIT_TOKEN - and actions: write for the poll dispatch below.
+# through SUBMIT_TOKEN.
 permissions:
   contents: read
-  actions: write
 
 jobs:
   discover:
@@ -83,18 +82,18 @@ jobs:
       - name: Submit to SlackBuildsOrg/slackbuilds
         id: submit
         env:
-          # GH_TOKEN is the PAT this step runs as, so every gh call is the PAT
-          # unless a call overrides it; DISPATCH_TOKEN is the default token,
-          # which is the one able to dispatch a workflow.
+          # The one credential this step uses, for git and for gh alike.
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
-          GH_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
-          DISPATCH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SBO_FORK: ${{ vars.SBO_FORK }}
           PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail
           source .github/lib.sh
           SBO_FORK="$(sbo_fork)"
+
+          # gh reads GH_TOKEN; every call here runs as the PAT, the dispatch
+          # included, so it is exported once instead of passed per call.
+          export GH_TOKEN="$SUBMIT_TOKEN"
 
           summary_header 'Submit upstream' >> "$GITHUB_STEP_SUMMARY"
 
@@ -142,7 +141,7 @@ jobs:
             log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
             git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
             log "dispatching poll for a fresh update PR to review"
-            GH_TOKEN="$DISPATCH_TOKEN" gh workflow run poll.yml -f "package=${PRGNAM}" \
+            gh workflow run poll.yml -f "package=${PRGNAM}" \
               || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
             die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
           fi
