@@ -8,7 +8,7 @@ setup() {
 	dir="$(repo_copy_full)"
 	# The scenario the gh stub sources: 200 answers with the upstream .info body,
 	# 404 and 401 fail the way the real gh does.
-	upstream_info='PRGNAM="yq"
+	export UPSTREAM_INFO='PRGNAM="yq"
 VERSION="4.53.6"'
 }
 
@@ -16,7 +16,7 @@ VERSION="4.53.6"'
 check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 	local tracked="$1" candidate="$2" frozen="$3"
 	shift 3
-	env UPSTREAM_INFO="$upstream_info" GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh" \
+	env GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh" \
 		PATH="$(with_stubs "$dir")" "$@" \
 		"$dir/scripts/check-package.sh" system yq "$tracked" "$candidate" "$frozen" owner/repo
 }
@@ -61,7 +61,7 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 }
 
 @test "upstream ahead of this repo is a version to reach" {
-	upstream_info='PRGNAM="yq"
+	UPSTREAM_INFO='PRGNAM="yq"
 VERSION="4.60.0"'
 	run --separate-stderr check 4.53.6 4.54.3 0
 	[ "$output" = NEEDS_UPDATE ]
