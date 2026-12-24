@@ -11,9 +11,8 @@ on:
 # No concurrency group: GitHub cancels all but one pending run per group,
 # which would drop submissions when several merges land close together.
 
-# contents: read because nothing here writes to this repo - the fork push goes
-# through SUBMIT_TOKEN - and actions: write for the poll dispatch, which runs
-# as the minted token.
+# Nothing here writes to this repo, so contents is read; the work happens
+# in other repositories, as SUBMIT_TOKEN. actions: write is the dispatch.
 permissions:
   contents: read
   actions: write
