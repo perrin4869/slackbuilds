@@ -57,8 +57,9 @@ The suite needs [bats-core](https://github.com/bats-core/bats-core), then
 - **npm**: `npm install -g bats`. Published from the same repository, but it lags
   the GitHub tags (1.13.0 against 1.14.0).
 - **Homebrew**: `brew install bats-core`.
-- **CI**: `tests.yml` uses `bats-core/bats-action`, with the version pinned
-  because the action otherwise takes the latest release.
+- **CI**: `tests.yml` uses `bats-core/bats-action`, which installs the latest
+  release; the test files declare `bats_require_minimum_version 1.5.0`, so one
+  too old to run them fails with a clear message.
 
 ## Adding a package
 
