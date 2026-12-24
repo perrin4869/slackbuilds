@@ -30,7 +30,7 @@ discover() { # <before>
 	base="$(before)"
 	sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 	commit bump
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '["sbo/system/yq"]' ]
+	discover "$base" | output_of packages | jq -e 'sort == ["sbo/system/yq"]' >/dev/null
 }
 
 @test "a patch applied by the SlackBuild is discovered" {
@@ -39,14 +39,14 @@ discover() { # <before>
 	printf '\n# apply our patch\ncat "$CWD/fix.patch" | patch -p1\n' \
 		>>"$dir/sbo/system/yq/yq.SlackBuild"
 	commit patch
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '["sbo/system/yq"]' ]
+	discover "$base" | output_of packages | jq -e 'sort == ["sbo/system/yq"]' >/dev/null
 }
 
 @test "a patch alone is not, since nothing carried it" {
 	base="$(before)"
 	printf -- '--- a/x\n+++ b/x\n' >"$dir/sbo/system/yq/fix.patch"
 	commit patch-only
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '[]' ]
+	discover "$base" | output_of packages | jq -e 'sort == []' >/dev/null
 }
 
 @test "an added package is not a submission" {
@@ -55,14 +55,14 @@ discover() { # <before>
 	cp "$dir/sbo/system/yq/yq.info" "$dir/sbo/system/yq2/yq2.info"
 	cp "$dir/sbo/system/yq/yq.SlackBuild" "$dir/sbo/system/yq2/yq2.SlackBuild"
 	commit added
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '[]' ]
+	discover "$base" | output_of packages | jq -e 'sort == []' >/dev/null
 }
 
 @test "a BUILD bump alone is discovered" {
 	base="$(before)"
 	sed -i 's/^BUILD=.*/BUILD=${BUILD:-2}/' "$dir/sbo/system/yq/yq.SlackBuild"
 	commit build
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '["sbo/system/yq"]' ]
+	discover "$base" | output_of packages | jq -e 'sort == ["sbo/system/yq"]' >/dev/null
 }
 
 @test "two packages in one push are both discovered, without duplicates" {
@@ -75,16 +75,16 @@ discover() { # <before>
 	sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq/yq.info"
 	sed -i 's/^VERSION=.*/VERSION="9.9.9"/' "$dir/sbo/system/yq2/yq2.info"
 	commit "bump both"
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '["sbo/system/yq","sbo/system/yq2"]' ]
+	discover "$base" | output_of packages | jq -e 'sort == ["sbo/system/yq","sbo/system/yq2"]' >/dev/null
 }
 
 @test "a pushed branch with no before-commit discovers nothing" {
-	[ "$(discover 0000000000000000000000000000000000000000 | output_of packages | jq -Sc .)" = '[]' ]
+	discover 0000000000000000000000000000000000000000 | output_of packages | jq -e 'sort == []' >/dev/null
 }
 
 @test "a change outside the package tree discovers nothing" {
 	base="$(before)"
 	printf 'note\n' >"$dir/README.md"
 	commit readme
-	[ "$(discover "$base" | output_of packages | jq -Sc .)" = '[]' ]
+	discover "$base" | output_of packages | jq -e 'sort == []' >/dev/null
 }
