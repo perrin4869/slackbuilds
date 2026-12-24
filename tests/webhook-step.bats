@@ -24,7 +24,7 @@ webhook() { # <project> <version>
 	# A version no yq release will reach. The step compares the payload with the one
 	# in the tree and skips the package unless this is newer, so a real version here
 	# would make the test expire the day the tree overtakes it.
-	run webhook mikefarah/yq v9999.0.0
+	run --separate-stderr webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Exactly one entry, and it carries these fields.
 	printf '%s\n' "$output" | section output | output_of matrix |
@@ -33,16 +33,16 @@ webhook() { # <project> <version>
 }
 
 @test "a tag that is not a version we track is reported, not proposed" {
-	run webhook mikefarah/yq bogus-tag
+	run --separate-stderr webhook mikefarah/yq bogus-tag
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
 	printf '%s\n' "$output" | section output | output_of matrix | jq -e 'length == 0' >/dev/null
 }
 
 @test "a project no conf claims fails the run" {
-	run webhook nobody/nothing v1.0.0
+	run --separate-stderr webhook nobody/nothing v1.0.0
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"no package has nobody/nothing on github"* ]]
+	[[ "$stderr" == *"no package has nobody/nothing on github"* ]]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNMATCHED* ]]
 }
 
@@ -52,7 +52,7 @@ webhook() { # <project> <version>
 	cp -r "$dir/sbo/system/yq" "$dir/sbo/system/yq-variant"
 	cp "$dir/sbo/system/yq-variant/yq.info" "$dir/sbo/system/yq-variant/yq-variant.info"
 	cp "$dir/sbo/system/yq-variant/yq.SlackBuild" "$dir/sbo/system/yq-variant/yq-variant.SlackBuild"
-	run webhook mikefarah/yq v9999.0.0
+	run --separate-stderr webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Both, in either order: entries follow packages/*.conf, which is not the claim.
 	printf '%s\n' "$output" | section output | output_of matrix |

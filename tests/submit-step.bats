@@ -40,29 +40,29 @@ submit() {
 
 @test "a newer version is submitted" {
 	prepare 4.54.3 1 4.53.6 1
-	run submit
+	run --separate-stderr submit
 	# the push fails here, which is how far a submission gets without a fork
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"Authentication failed"* ]]
+	[[ "$stderr" == *"Authentication failed"* ]]
 }
 
 @test "a rebuild - same version, higher build - is submitted" {
 	prepare 4.53.6 2 4.53.6 1
-	run submit
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"Authentication failed"* ]]
+	run --separate-stderr submit
+	[[ "$stderr" == *"Authentication failed"* ]]
 }
 
 @test "the same version and build fails the run" {
 	prepare 4.53.6 1 4.53.6 1
-	run submit
+	run --separate-stderr submit
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"bump VERSION or BUILD"* ]]
+	[[ "$stderr" == *"bump VERSION or BUILD"* ]]
 	[[ "$output" == *FAILED* ]]
 }
 
 @test "a build behind upstream's fails the run" {
 	prepare 4.53.6 1 4.53.6 3
-	run submit
+	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[[ "$output" == *FAILED* ]]
 }
@@ -70,15 +70,15 @@ submit() {
 @test "a package upstream does not have fails the run" {
 	prepare 4.53.6 1 4.53.6 1
 	export UPSTREAM_STATUS=404
-	run submit
+	run --separate-stderr submit
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"new SlackBuilds go through the form"* ]]
+	[[ "$stderr" == *"new SlackBuilds go through the form"* ]]
 	[[ "$output" == *FAILED* ]]
 }
 
 @test "the commit is authored by the package's maintainer" {
 	prepare 4.54.3 1 4.53.6 1
-	run submit
+	run --separate-stderr submit
 	[ "$(git -C "$dir/upstream" log -1 --format='%an <%ae>')" = \
 		"Julian Grinblat <julian@dotcore.co.il>" ]
 }
@@ -86,7 +86,7 @@ submit() {
 @test "a package without MAINTAINER or EMAIL fails instead of committing" {
 	prepare 4.54.3 1 4.53.6 1
 	sed -i '/^MAINTAINER=/d' "$dir/sbo/system/yq/yq.info"
-	run submit
+	run --separate-stderr submit
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"needs MAINTAINER and EMAIL"* ]]
+	[[ "$stderr" == *"needs MAINTAINER and EMAIL"* ]]
 }

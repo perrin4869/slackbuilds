@@ -8,12 +8,12 @@ what the runner would - `PACKAGE=yq python3 run_step.py ...` stands in for the
 env: block and for ${{ }} inputs. Prints one JSON object, which
 `tests/test_helper.bash` reads with its `section` helper:
 
-    {"exit": 0, "output": "<what the step wrote to $GITHUB_OUTPUT>",
-     "summary": "<what it wrote to $GITHUB_STEP_SUMMARY>", "stderr": ""}
+    {"output": "<what the step wrote to $GITHUB_OUTPUT>",
+     "summary": "<what it wrote to $GITHUB_STEP_SUMMARY>"}
 
-One object rather than a delimited dump, because the step's own output otherwise
-collides with the harness's: a step that prints `--- output ---` ends the section
-early, and one that prints `exit=0` is read as the status.
+The step's stderr goes to this harness's stderr, so a caller running it with
+`run --separate-stderr` finds it in $stderr. Its stdout is discarded: the two files
+are what the runner consumes from a step.
 
 The point is to exercise the shell a step actually runs, which is where the
 logic lives. It does not evaluate expressions, matrices or job dependencies.
@@ -79,15 +79,11 @@ def main(argv):
 
         print(
             json.dumps(
-                {
-                    "exit": result.returncode,
-                    "output": _written(out),
-                    "summary": _written(summary),
-                    "stderr": result.stderr,
-                },
+                {"output": _written(out), "summary": _written(summary)},
                 indent=2,
             )
         )
+        sys.stderr.write(result.stderr)
 
     return result.returncode
 

@@ -26,9 +26,9 @@ sync() {
 
 @test "an empty listing has every trackable package added" {
 	projects '{"projects":[]}'
-	run sync
+	run --separate-stderr sync
 	[ "$status" -eq 0 ]
-	log="$(printf '%s\n' "$output" | section stderr)"
+	log="$stderr"
 	[[ "$log" == *"yq: adding github/mikefarah/yq"* ]]
 	[[ "$log" == *"sbt: not tracking on newreleases.io"* ]]
 	[[ "$log" == *"wofi: not tracking on newreleases.io"* ]]
@@ -38,15 +38,15 @@ sync() {
 
 @test "a frozen package's project is removed" {
 	projects '{"projects":[{"id":"id-sbt","provider":"github","name":"sbt/sbt","webhooks":["hook"]}]}'
-	run sync
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"sbt: removing github/sbt/sbt"* ]]
+	run --separate-stderr sync
+	[[ "$stderr" == *"sbt: removing github/sbt/sbt"* ]]
 	[[ "$(cat "$dir/calls")" == *DELETE* ]]
 }
 
 @test "a tracked package with the hook is left alone" {
 	projects '{"projects":[{"id":"id-yq","provider":"github","name":"mikefarah/yq","webhooks":["hook"]}]}'
-	run sync
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"yq: already tracked with webhook attached"* ]]
+	run --separate-stderr sync
+	[[ "$stderr" == *"yq: already tracked with webhook attached"* ]]
 }
 
 @test "the provider follows the host" {
@@ -58,14 +58,14 @@ SOURCE="https://codeberg.org/helix-editor/helix"
 TAG_REGEX='^([0-9]+\.[0-9]+)$'
 DOWNLOAD_URL="https://codeberg.org/helix-editor/helix/archive/%VERSION%.tar.gz"
 CONF
-	run sync
+	run --separate-stderr sync
 	[[ "$(cat "$dir/calls")" == *'"provider": "codeberg"'* ]]
 	[[ "$(cat "$dir/calls")" == *'"name": "helix-editor/helix"'* ]]
 }
 
 @test "a listing that is not a listing fails the run" {
 	projects '{"message":"Unauthorized","code":401}'
-	run sync
+	run --separate-stderr sync
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"unexpected projects listing"* ]]
+	[[ "$stderr" == *"unexpected projects listing"* ]]
 }

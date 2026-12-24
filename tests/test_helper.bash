@@ -35,10 +35,7 @@ repo_copy_full() {
 	printf '%s\n' "$dir"
 }
 
-# One field of run_step.py's output: exit, output, summary or stderr. The harness
-# prints JSON rather than delimited sections, so a step that writes a line reading
-# `--- output ---` cannot split its own dump, nor can an `exit=` of its own be
-# mistaken for the status.
+# One field of run_step.py's output: output or summary.
 section() { # <name>
 	jq -r ".$1"
 }

@@ -19,7 +19,7 @@ poll() { # [VAR=VALUE ...]
 }
 
 @test "the schedule checks only the hosts without a tag API" {
-	run poll STUB_VERSION=9.9.9
+	run --separate-stderr poll STUB_VERSION=9.9.9
 	rows="$(printf '%s\n' "$output" | section summary)"
 	[[ "$rows" == *libtraceevent* ]]
 	[[ "$rows" == *wofi* ]]
@@ -27,21 +27,21 @@ poll() { # [VAR=VALUE ...]
 }
 
 @test "a manual run checks the named package, tag API or not" {
-	run poll STUB_VERSION=v9999.0.0 PACKAGE=yq
+	run --separate-stderr poll STUB_VERSION=v9999.0.0 PACKAGE=yq
 	[ "$status" -eq 0 ]
 	printf '%s\n' "$output" | section output | output_of matrix |
 		jq -e 'length == 1 and contains([{prgnam: "yq", category: "system", version: "9999.0.0"}])' >/dev/null
 }
 
 @test "a package name that does not exist stops the run" {
-	run poll PACKAGE=nope
+	run --separate-stderr poll PACKAGE=nope
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"no such package: nope"* ]]
+	[[ "$stderr" == *"no such package: nope"* ]]
 }
 
 @test "a package that cannot be resolved fails the run and is named" {
-	run poll STUB_VERSION=not-a-version PACKAGE=sbt
+	run --separate-stderr poll STUB_VERSION=not-a-version PACKAGE=sbt
 	[ "$status" -eq 1 ]
-	[[ "$(printf '%s\n' "$output" | section stderr)" == *"sbt: could not resolve a version"* ]]
+	[[ "$stderr" == *"sbt: could not resolve a version"* ]]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
 }
