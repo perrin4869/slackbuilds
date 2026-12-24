@@ -40,6 +40,12 @@ section() { # <name>
 	jq -r ".$1"
 }
 
+# One name the step wrote to $GITHUB_OUTPUT, which the runner gives as a file of
+# NAME=value lines. Reads run_step.py's JSON on stdin, like section.
+output_of() { # <name>
+	jq -r .output | sed -n "s/^$1=//p"
+}
+
 # Run one step's body, as a runner would: the environment it inherits is this
 # one, so callers prefix what the step needs.
 run_step() { # <dir> <workflow> <job> <step> [VAR=VALUE ...]

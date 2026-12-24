@@ -26,8 +26,7 @@ webhook() { # <project> <version>
 	# would make the test expire the day the tree overtakes it.
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq"'* ]]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"version":"9999.0.0"'* ]]
+	[[ "$(printf '%s\n' "$output" | output_of matrix | jq -Sc .)" == '[{"category":"system","prgnam":"yq","version":"9999.0.0"}]' ]]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *NEEDS_UPDATE* ]]
 }
 
@@ -53,6 +52,5 @@ webhook() { # <project> <version>
 	cp "$dir/sbo/system/yq-variant/yq.SlackBuild" "$dir/sbo/system/yq-variant/yq-variant.SlackBuild"
 	run webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq-variant"'* ]]
-	[[ "$(printf '%s\n' "$output" | section output)" == *'"prgnam":"yq"'* ]]
+	[[ "$(printf '%s\n' "$output" | output_of matrix | jq -Sc 'sort_by(.prgnam)')" == '[{"category":"system","prgnam":"yq","version":"9999.0.0"},{"category":"system","prgnam":"yq-variant","version":"9999.0.0"}]' ]]
 }
