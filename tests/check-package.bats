@@ -8,22 +8,6 @@ setup() {
 	dir="$(repo_copy_full)"
 	# The scenario the gh stub sources: 200 answers with the upstream .info body,
 	# 404 and 401 fail the way the real gh does.
-	cat >"$dir/gh-scenario" <<'STUB'
-gh_stub() {
-    case "$*" in
-        *--include*)
-            case "${UPSTREAM_STATUS:-200}" in
-                200) printf 'HTTP/2.0 200 OK\r\n\r\n%s\n' "${UPSTREAM_INFO:-}" ;;
-                404) printf 'HTTP/2.0 404 Not Found\r\n\r\n'; return 1 ;;
-                *) printf 'HTTP/2.0 401 Unauthorized\r\n\r\n'; return 1 ;;
-            esac
-            ;;
-        *"pr list"*) printf '%s\n' "${OPEN_PRS:-0}" ;;
-        *ref=update*) printf '%s\n' "${PENDING_INFO:-}" ;;
-    esac
-    return 0
-}
-STUB
 	upstream_info='PRGNAM="yq"
 VERSION="4.53.6"'
 }
@@ -32,7 +16,7 @@ VERSION="4.53.6"'
 check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 	local tracked="$1" candidate="$2" frozen="$3"
 	shift 3
-	env UPSTREAM_INFO="$upstream_info" GH_STUB="$dir/gh-scenario" \
+	env UPSTREAM_INFO="$upstream_info" GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh" \
 		PATH="$(with_stubs "$dir")" "$@" \
 		"$dir/scripts/check-package.sh" system yq "$tracked" "$candidate" "$frozen" owner/repo
 }

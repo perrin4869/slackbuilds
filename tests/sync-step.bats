@@ -6,17 +6,7 @@ load support
 
 setup() {
 	dir="$(repo_copy_full)"
-	cat >"$dir/curl-scenario" <<'STUB'
-curl_stub() {
-    case " $* " in
-        *" -X GET "*) cat "${PROJECTS_FILE}" ;;
-        *" -X POST "*) printf '{"id":"new"}\n' ;;
-        *" -X DELETE "*) printf '{"message":"OK","code":200}\n' ;;
-    esac
-    return 0
-}
-STUB
-	export CURL_STUB="$dir/curl-scenario"
+	export CURL_STUB="$BATS_TEST_DIRNAME/scenarios/curl.sh"
 	export CURL_LOG="$dir/calls"
 	: >"$dir/calls"
 	use_stubs "$dir"

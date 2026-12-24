@@ -7,16 +7,8 @@ load support
 
 setup() {
 	dir="$(repo_copy_full)"
-	mkdir -p "$dir/upstream/system/yq" "$dir/stub"
-	cat >"$dir/stub/gh" <<'STUB'
-#!/bin/bash
-# upstream is at the version the test names in UPSTREAM_VERSION
-case "$*" in
-    *--include*) printf 'HTTP/2.0 200 OK\r\n\r\nPRGNAM="yq"\nVERSION="%s"\n' "${UPSTREAM_VERSION:-4.53.6}" ;;
-    *) exit 0 ;;
-esac
-STUB
-	chmod +x "$dir/stub/gh"
+	mkdir -p "$dir/upstream/system/yq"
+	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh"
 }
 
 # Our copy is at <our_version>/<our_build>, upstream at <up_version>/<up_build>.
@@ -34,7 +26,8 @@ prepare() { # <our_version> <our_build> <up_version> <up_build>
 	git -C "$dir/upstream" remote add origin "$dir/upstream"
 	sed -i "/^BASE_COMMIT=/d" "$dir/packages/yq.conf"
 	printf 'BASE_COMMIT=%s\n' "$(git -C "$dir/upstream" rev-parse HEAD)" >>"$dir/packages/yq.conf"
-	export UPSTREAM_VERSION="$3"
+	UPSTREAM_INFO="$(printf 'PRGNAM="yq"\nVERSION="%s"\n' "$3")"
+	export UPSTREAM_INFO
 }
 
 # The harness prints the step's exit status rather than returning it, so this
@@ -82,14 +75,7 @@ submit() {
 
 @test "a package upstream does not have fails the run" {
 	prepare 4.53.6 1 4.53.6 1
-	cat >"$dir/stub/gh" <<'STUB'
-#!/bin/bash
-case "$*" in
-    *--include*) printf 'HTTP/2.0 404 Not Found\r\n\r\n'; exit 1 ;;
-    *) exit 0 ;;
-esac
-STUB
-	chmod +x "$dir/stub/gh"
+	export UPSTREAM_STATUS=404
 	run submit
 	[ "$status" -eq 1 ]
 	[[ "$(printf '%s\n' "$output" | section stderr)" == *"new SlackBuilds go through the form"* ]]

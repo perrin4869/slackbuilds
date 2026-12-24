@@ -6,20 +6,10 @@ load support
 setup() {
 	dir="$(repo_copy_full)"
 	# the gh stub answers the upstream .info lookup from UPSTREAM_INFO
-	cat >"$dir/gh-scenario" <<'STUB'
-gh_stub() {
-    case "$*" in
-        *--include*) printf 'HTTP/2.0 200 OK\r\n\r\n%s\n' "${UPSTREAM_INFO:-}" ;;
-        *"pr list"*) printf '%s\n' "${OPEN_PRS:-0}" ;;
-        *ref=update*) printf '%s\n' "${PENDING_INFO:-}" ;;
-    esac
-    return 0
-}
-STUB
 	upstream_info='PRGNAM="yq"
 VERSION="4.53.6"'
 	export UPSTREAM_INFO="$upstream_info"
-	export GH_STUB="$dir/gh-scenario"
+	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh"
 	use_stubs "$dir"
 }
 
