@@ -44,8 +44,8 @@ jobs:
             # version changes; on its own it is a rebuild, which goes through the form
             # on the website rather than here.
             changed=""
-              for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
-                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
+            for f in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
+              'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
               changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
             done
             changed="$(printf '%s' "$changed" | sort -u)"
