@@ -9,9 +9,10 @@ export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_SYSTEM=/dev/null
 export GIT_CONFIG_NOSYSTEM=1
 
-# 1.5.0 is what these tests need (run with flags), and saying so silences bats'
-# own warning - where the bats at hand is new enough to be told (1.7.0+; SBo
-# packages 1.5.0, which has the feature but not the declaration).
+# Not a version check: the function only exists in 1.7.0+, so reaching it already
+# proves more than the 1.5.0 the tests need. Its purpose is to silence bats' BW02
+# warning, emitted whenever `run` is given flags without a declared minimum - and
+# it is guarded because SBo's 1.5.0 has the features but not the declaration.
 if declare -F bats_require_minimum_version >/dev/null; then
 	bats_require_minimum_version 1.5.0
 fi
