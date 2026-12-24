@@ -42,7 +42,7 @@ STUB
     env PATH="$dir/stub:$STUBS:/usr/bin:/bin" GITHUB_REPOSITORY=owner/repo RUN_CWD="$dir" \
         python3 "$RUN_STEP" "$dir/.github/workflows/submit.yml" submit submit \
         SUBMIT_TOKEN=x GH_TOKEN=x DISPATCH_TOKEN=x SBO_FORK=owner/sbo \
-        MATRIX_PACKAGE=sbo/system/yq 2> /dev/null
+        PACKAGE=sbo/system/yq 2> /dev/null
 }
 
 run_submit_for_missing() { # <our_version> <our_build>
@@ -70,7 +70,7 @@ run_submit_for_missing() { # <our_version> <our_build>
     env PATH="$dir/stub:$STUBS:/usr/bin:/bin" GITHUB_REPOSITORY=owner/repo RUN_CWD="$dir" \
         python3 "$RUN_STEP" "$dir/.github/workflows/submit.yml" submit submit \
         SUBMIT_TOKEN=x GH_TOKEN=x DISPATCH_TOKEN=x SBO_FORK=owner/sbo \
-        MATRIX_PACKAGE=sbo/system/yq 2> /dev/null
+        PACKAGE=sbo/system/yq 2> /dev/null
 }
 
 describe "a newer version is submitted"
