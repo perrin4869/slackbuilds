@@ -53,8 +53,10 @@ def main(argv):
         summary = os.path.join(tmp, "summary")
         open(out, "w").close()
         open(summary, "w").close()
-        env.setdefault("GITHUB_OUTPUT", out)
-        env.setdefault("GITHUB_STEP_SUMMARY", summary)
+        # Always fresh files, as a runner does: an inherited value would send
+        # the step's output somewhere the harness cannot report.
+        env["GITHUB_OUTPUT"] = out
+        env["GITHUB_STEP_SUMMARY"] = summary
         env.setdefault("GITHUB_REPOSITORY", "perrin4869/slackbuilds")
 
         cwd = env.get("RUN_CWD") or os.path.dirname(
