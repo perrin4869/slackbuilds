@@ -1,0 +1,60 @@
+#!/usr/bin/env bats
+# regenerate-package.sh: the two lines it rewrites, and the guards that catch it
+# failing to. A wget stub stands in for the source download.
+
+bats_require_minimum_version 1.5.0
+load support
+
+setup() {
+	dir="$(mktemp -d)"
+	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" "$dir/"
+	mkdir -p "$dir/upstream/system/yq" "$dir/out"
+	printf 'PRGNAM="yq"\nVERSION="1.0.0"\nHOMEPAGE="https://example.invalid"\nREQUIRES=""\nMAINTAINER="m"\nEMAIL="e"\nDOWNLOAD="x"\nMD5SUM="y"\n' \
+		>"$dir/upstream/system/yq/yq.info"
+	# regenerate downloads the source and hashes it; the wget stub serves this.
+	printf 'tarball payload\n' >"$dir/payload"
+	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
+	export WGET_PAYLOAD="$dir/payload"
+	export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
+}
+
+teardown() {
+	rm -rf "$dir"
+}
+
+regenerate() { # [VAR=VALUE ...]
+	env "$@" "$dir/scripts/regenerate-package.sh" yq 2.0.0 "$dir/upstream" "$dir/out"
+}
+
+@test "a version bump rewrites VERSION and resets BUILD to 1" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-7}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	run --separate-stderr regenerate
+	[ "$status" -eq 0 ]
+	grep -qF 'VERSION=${VERSION:-2.0.0}' "$dir/out/yq.SlackBuild"
+	grep -qF 'BUILD=${BUILD:-1}' "$dir/out/yq.SlackBuild"
+	grep -qF 'VERSION="2.0.0"' "$dir/out/yq.info"
+	grep -qF "MD5SUM=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+}
+
+@test "a SlackBuild that writes BUILD outright is refused" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=7\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"couldn't reset BUILD to 1"* ]]
+}
+
+@test "a SlackBuild without the VERSION line is refused" {
+	printf '#!/bin/bash\nVERSION=1.0.0\n' >"$dir/upstream/system/yq/yq.SlackBuild"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"couldn't rewrite the VERSION"* ]]
+}
+
+@test "a missing upstream package is refused" {
+	rm -rf "$dir/upstream"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"missing yq.info"* ]]
+}

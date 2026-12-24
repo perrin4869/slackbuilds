@@ -1,7 +1,6 @@
 #!/bin/bash
-# Stand-in for nvchecker: records the config it was given and writes $STUB_VERSION
-# into the newver file the config names. The scripts under test are what matters,
-# not nvchecker's own behaviour.
+# Test stand-in for nvchecker: records the config and writes $STUB_VERSION into
+# the newver file it names. What the scripts do with the result is the point.
 
 set -uo pipefail
 
@@ -16,10 +15,10 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
-if [ -z "$config" ]; then
+[ -n "$config" ] || {
     echo "nvchecker stub: no -c <config>" >&2
     exit 2
-fi
+}
 
 if [ -n "${NVCHECKER_LOG:-}" ]; then
     cat "$config" >> "$NVCHECKER_LOG"
@@ -27,9 +26,9 @@ if [ -n "${NVCHECKER_LOG:-}" ]; then
 fi
 
 newver="$(sed -n 's/^newver = "\(.*\)"$/\1/p' "$config")"
-if [ -z "$newver" ]; then
+[ -n "$newver" ] || {
     echo "nvchecker stub: no newver in $config" >&2
     exit 2
-fi
+}
 
 printf '{"version": 2, "data": {"pkg": {"version": "%s"}}}\n' "${STUB_VERSION:-0.0.0}" > "$newver"

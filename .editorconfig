@@ -8,7 +8,7 @@ switch_case_indent = true
 
 # The stubs are executables without an extension, found through PATH, so they
 # are matched by path rather than name.
-[{tests/stubs/*,tests/lib.sh}]
+[{tests/stubs/*,tests/bin/*}]
 indent_style = space
 indent_size = 4
 space_redirects = true
