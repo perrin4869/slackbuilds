@@ -70,6 +70,28 @@ regenerate() { # [VAR=VALUE ...]
 	! grep -qF 'mirror' "$dir/out/yq.info"
 }
 
+@test "the rust strategy contributes its own download block" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	echo "STRATEGY=rust" >>"$dir/packages/yq.conf"
+	# rust-info.sh fetches crates; stand in for the block it prints.
+	cat >"$dir/scripts/rust-info.sh" <<'STUB'
+#!/bin/bash
+printf 'DOWNLOAD="https://example.invalid/crate-1 \\\n'
+printf '        https://example.invalid/crate-2"\n'
+printf 'MD5SUM="aaa \\\n        bbb"\n'
+printf 'DOWNLOAD_x86_64=""\nMD5SUM_x86_64=""\n'
+STUB
+	run --separate-stderr regenerate
+	[ "$status" -eq 0 ]
+	grep -qF 'https://example.invalid/crate-2' "$dir/out/yq.info"
+	grep -qF 'MD5SUM="aaa \' "$dir/out/yq.info"
+	# what the strategy does not own still comes from upstream's copy
+	grep -qF 'VERSION="2.0.0"' "$dir/out/yq.info"
+	grep -qF 'REQUIRES="google-go-lang"' "$dir/out/yq.info"
+	grep -qF 'MAINTAINER="Julian Grinblat"' "$dir/out/yq.info"
+}
+
 @test "a missing upstream package is refused" {
 	rm -rf "$dir/upstream"
 	run --separate-stderr regenerate

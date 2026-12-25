@@ -138,30 +138,14 @@ while read -r crate; do
 done < depsgood
 sed -i '$ s| \\|"|' MD5SUMS
 
+# The download block only: the caller owns the rest of the .info and merges
+# these keys into its own copy of it.
 if [ "$X86_64_ONLY" = 1 ]; then
-    cat << EOF > $PRGNAM.info
-PRGNAM="$PRGNAM"
-VERSION="$VERSION"
-HOMEPAGE="$HOMEPAGE"
-DOWNLOAD="UNSUPPORTED"
-MD5SUM=""
-$(cat DOWNLOADS MD5SUMS)
-REQUIRES="$REQUIRES"
-MAINTAINER="$MAINTAINER"
-EMAIL="$EMAIL"
-EOF
+    printf 'DOWNLOAD="UNSUPPORTED"\nMD5SUM=""\n'
+    cat DOWNLOADS MD5SUMS
 else
-    cat << EOF > $PRGNAM.info
-PRGNAM="$PRGNAM"
-VERSION="$VERSION"
-HOMEPAGE="$HOMEPAGE"
-$(cat DOWNLOADS MD5SUMS)
-DOWNLOAD_x86_64=""
-MD5SUM_x86_64=""
-REQUIRES="$REQUIRES"
-MAINTAINER="$MAINTAINER"
-EMAIL="$EMAIL"
-EOF
+    cat DOWNLOADS MD5SUMS
+    printf 'DOWNLOAD_x86_64=""\nMD5SUM_x86_64=""\n'
 fi
 
 # Cleaning up; see the DEBUG directory for intermediate documents.
