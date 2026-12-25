@@ -49,6 +49,28 @@ regenerate() { # [VAR=VALUE ...]
 	[[ "$stderr" == *"couldn't rewrite the VERSION"* ]]
 }
 
+@test "a key the script does not own is carried over" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	printf 'DOWNLOAD_aarch64="https://example.invalid/aarch64"\n' \
+		>>"$dir/upstream/system/yq/yq.info"
+	run --separate-stderr regenerate
+	[ "$status" -eq 0 ]
+	grep -qF 'DOWNLOAD_aarch64="https://example.invalid/aarch64"' "$dir/out/yq.info"
+}
+
+@test "a DOWNLOAD spanning lines is replaced whole" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	printf 'PRGNAM="yq"\nVERSION="1.0.0"\nHOMEPAGE="h"\nDOWNLOAD="x \\\n         https://example.invalid/mirror"\nMD5SUM="y"\nREQUIRES=""\nMAINTAINER="m"\nEMAIL="e"\n' \
+		>"$dir/upstream/system/yq/yq.info"
+	run --separate-stderr regenerate
+	[ "$status" -eq 0 ]
+	grep -qF 'DOWNLOAD="https://example.invalid/payload"' "$dir/out/yq.info"
+	# the continuation is gone with the value it belonged to
+	! grep -qF 'mirror' "$dir/out/yq.info"
+}
+
 @test "a missing upstream package is refused" {
 	rm -rf "$dir/upstream"
 	run --separate-stderr regenerate

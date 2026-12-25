@@ -44,13 +44,6 @@ if ! grep -qF "BUILD=\${BUILD:-1}" "$out_dir/${PRGNAM}.SlackBuild"; then
 fi
 
 url="${DOWNLOAD_URL//%VERSION%/$version}"
-homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
-requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
-# A REQUIRES continued over lines upstream arrives with its indentation in it; the
-# one we write holds it on a single line.
-requires="$(printf '%s' "$requires" | tr -s '[:space:]' ' ')"
-maintainer="$(info_get "$src_pkg_dir/${PRGNAM}.info" MAINTAINER)"
-email="$(info_get "$src_pkg_dir/${PRGNAM}.info" EMAIL)"
 
 case "$STRATEGY" in
     tarball)
@@ -58,29 +51,49 @@ case "$STRATEGY" in
         md5="$(wget -q -O - "$url" | md5sum | cut -d' ' -f1)" || die "$PRGNAM: failed to download $url"
 
         if [ "$X86_64_ONLY" = 1 ]; then
-            download_lines="DOWNLOAD=\"UNSUPPORTED\"
-MD5SUM=\"\"
-DOWNLOAD_x86_64=\"$url\"
-MD5SUM_x86_64=\"$md5\""
+            plain_download=UNSUPPORTED plain_md5=""
+            x86_download="$url" x86_md5="$md5"
         else
-            download_lines="DOWNLOAD=\"$url\"
-MD5SUM=\"$md5\"
-DOWNLOAD_x86_64=\"\"
-MD5SUM_x86_64=\"\""
+            plain_download="$url" plain_md5="$md5"
+            x86_download="" x86_md5=""
         fi
 
-        cat > "$out_dir/${PRGNAM}.info" << EOF
-PRGNAM="$PRGNAM"
-VERSION="$version"
-HOMEPAGE="$homepage"
-$download_lines
-REQUIRES="$requires"
-MAINTAINER="$maintainer"
-EMAIL="$email"
-EOF
+        # Upstream's .info verbatim apart from the keys this script owns - the same
+        # treatment the SlackBuild gets - so a key SBo adds later is carried over
+        # instead of dropped. A value may run over lines with a trailing backslash,
+        # and then the whole block goes, not just its first line.
+        awk -v version="$version" -v down="$plain_download" -v sums="$plain_md5" \
+            -v down_x86="$x86_download" -v sums_x86="$x86_md5" '
+            BEGIN {
+                new["VERSION"] = version
+                new["DOWNLOAD"] = down
+                new["MD5SUM"] = sums
+                new["DOWNLOAD_x86_64"] = down_x86
+                new["MD5SUM_x86_64"] = sums_x86
+            }
+            skipping { if ($0 !~ /\\$/) skipping = 0; next }
+            match($0, /^[A-Za-z0-9_]+=/) {
+                key = substr($0, 1, RLENGTH - 1)
+                if (key in new) {
+                    print key "=\"" new[key] "\""
+                    if ($0 ~ /\\$/) skipping = 1
+                    next
+                }
+            }
+            { print }
+        ' "$src_pkg_dir/${PRGNAM}.info" > "$out_dir/${PRGNAM}.info"
+
+        grep -qF "VERSION=\"$version\"" "$out_dir/${PRGNAM}.info" ||
+            die "$PRGNAM: couldn't rewrite VERSION in ${PRGNAM}.info"
+        grep -qF "DOWNLOAD=\"$plain_download\"" "$out_dir/${PRGNAM}.info" ||
+            die "$PRGNAM: couldn't rewrite DOWNLOAD in ${PRGNAM}.info"
         ;;
 
     rust)
+        homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
+        requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
+        maintainer="$(info_get "$src_pkg_dir/${PRGNAM}.info" MAINTAINER)"
+        email="$(info_get "$src_pkg_dir/${PRGNAM}.info" EMAIL)"
         workdir="$(mktemp -d)"
         trap 'rm -rf "$workdir"' EXIT
         (
