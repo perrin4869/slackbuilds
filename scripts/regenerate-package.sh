@@ -46,6 +46,9 @@ fi
 url="${DOWNLOAD_URL//%VERSION%/$version}"
 homepage="$(info_get "$src_pkg_dir/${PRGNAM}.info" HOMEPAGE)"
 requires="$(info_get "$src_pkg_dir/${PRGNAM}.info" REQUIRES)"
+# A REQUIRES continued over lines upstream arrives with its indentation in it; the
+# one we write holds it on a single line.
+requires="$(printf '%s' "$requires" | tr -s '[:space:]' ' ')"
 maintainer="$(info_get "$src_pkg_dir/${PRGNAM}.info" MAINTAINER)"
 email="$(info_get "$src_pkg_dir/${PRGNAM}.info" EMAIL)"
 

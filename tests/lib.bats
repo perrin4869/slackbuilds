@@ -36,7 +36,7 @@ setup() {
 	[ -z "$(extract_version 'v1.5.3' '^v[0-9.]+$')" ]
 }
 
-@test "info_get reads the quoted single-line form only" {
+@test "info_get reads a quoted value, or nothing" {
 	printf 'PRGNAM="yq"\nVERSION="4.53.6"\nDOWNLOAD="x"\nMD5SUM="y"\n' >"$BATS_TEST_TMPDIR/ok.info"
 	[ "$(info_get "$BATS_TEST_TMPDIR/ok.info" VERSION)" = "4.53.6" ]
 	[ -z "$(info_get "$BATS_TEST_TMPDIR/ok.info" REQUIRES)" ]
@@ -46,6 +46,24 @@ setup() {
 
 	printf 'VERSION="4.53.6" \n' >"$BATS_TEST_TMPDIR/spaced.info"
 	[ -z "$(info_get "$BATS_TEST_TMPDIR/spaced.info" VERSION)" ]
+}
+
+@test "info_get joins a value continued over lines" {
+	cat >"$BATS_TEST_TMPDIR/cont.info" <<'INFO'
+PRGNAM="ClusterSSH"
+VERSION="4.19"
+REQUIRES="perl-Try-Tiny perl-File-Which \
+            perl-tk perl-Test-Trap \
+            perl-Sort-Naturally"
+MAINTAINER="Michel A. Begue"
+INFO
+	# The shell drops the backslash with the newline and keeps the indentation, so
+	# the value carries runs of spaces; compare it as words.
+	read -r -a deps <<<"$(info_get "$BATS_TEST_TMPDIR/cont.info" REQUIRES)"
+	[ "${deps[*]}" = "perl-Try-Tiny perl-File-Which perl-tk perl-Test-Trap perl-Sort-Naturally" ]
+	# The keys on the far side of the continuation are still read.
+	[ "$(info_get "$BATS_TEST_TMPDIR/cont.info" VERSION)" = "4.19" ]
+	[ "$(info_get "$BATS_TEST_TMPDIR/cont.info" MAINTAINER)" = "Michel A. Begue" ]
 }
 
 @test "provider_of maps the hosts with a tag API" {

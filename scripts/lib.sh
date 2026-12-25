@@ -49,11 +49,22 @@ check_image() {
 
 # --- .info parsing --------------------------------------------------
 
-# Single-line KEY="value" only; continuation lines of multi-line
-# DOWNLOAD/MD5SUM end in a backslash and don't match.
+# KEY="value", where the value may run over several lines with a trailing
+# backslash - upstream does for long REQUIRES and DOWNLOAD lists - and the shell
+# drops the backslash with the newline, keeping the continuation's indentation.
+# Joined first, so the answer is the value rather than its first line.
 info_get() {
     local file="$1" key="$2"
-    sed -n "s/^${key}=\"\\(.*\\)\"\$/\\1/p" "$file" | head -1
+    awk -v key="$key" '
+        { line = pending $0; pending = "" }
+        line ~ /\\$/ { sub(/\\$/, "", line); pending = line; next }
+        index(line, key "=\"") == 1 && line ~ /"$/ {
+            value = substr(line, length(key) + 3)
+            sub(/"$/, "", value)
+            print value
+            exit
+        }
+    ' "$file"
 }
 
 # The build number a SlackBuild defaults to, from BUILD=${BUILD:-N}; nothing
