@@ -80,8 +80,38 @@ esac
 # SlackBuild gets - so a key SBo adds later is carried over instead of dropped.
 # The fragment goes in through the environment, which does not eat backslashes.
 INFO_FRAGMENT="VERSION=\"$version\"
-$downloads" awk -v rewrite=1 -f "$SCRIPT_DIR/info.awk" \
-    "$src_pkg_dir/${PRGNAM}.info" > "$out_dir/${PRGNAM}.info" ||
+$downloads" awk '
+    BEGIN {
+        count = split(ENVIRON["INFO_FRAGMENT"], lines, "\n")
+        for (i = 1; i <= count; i++) {
+            if (open != "") {
+                new[open] = new[open] "\n" lines[i]
+                if (lines[i] !~ /\\$/) open = ""
+                continue
+            }
+            if (match(lines[i], /^[A-Za-z0-9_]+="/)) {
+                wanted[++wanted_count] = substr(lines[i], 1, RLENGTH - 2)
+                new[wanted[wanted_count]] = lines[i]
+                if (lines[i] ~ /\\$/) open = wanted[wanted_count]
+            }
+        }
+    }
+    skipping != "" { if ($0 !~ /\\$/) skipping = ""; next }
+    match($0, /^[A-Za-z0-9_]+="/) {
+        key = substr($0, 1, RLENGTH - 2)
+        if (key in new) {
+            print new[key]
+            used[key] = 1
+            if ($0 ~ /\\$/) skipping = key
+            next
+        }
+    }
+    { print }
+    END {
+        for (i = 1; i <= wanted_count; i++)
+            if (!(wanted[i] in used)) { print "missing in .info: " wanted[i] > "/dev/stderr"; exit 3 }
+    }
+' "$src_pkg_dir/${PRGNAM}.info" > "$out_dir/${PRGNAM}.info" ||
     die "$PRGNAM: couldn't rewrite ${PRGNAM}.info from the generated fragment"
 
 grep -qF "VERSION=\"$version\"" "$out_dir/${PRGNAM}.info" ||

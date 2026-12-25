@@ -49,10 +49,21 @@ check_image() {
 
 # --- .info parsing --------------------------------------------------
 
-# KEY="value", where the value may continue over lines with a trailing backslash.
-# scripts/info.awk holds that rule, for this and for rewriting a block.
+# KEY="value", where the value may continue over lines with a trailing backslash -
+# upstream does for long REQUIRES lists. The backslash and the newline go and the
+# continuation's indentation stays, as the shell does it.
 info_get() { # <file> <key>
-    awk -v get="$2" -f "$SCRIPT_DIR/info.awk" "$1"
+    local file="$1" key="$2"
+    awk -v key="$key" '
+        { line = pending $0; pending = "" }
+        line ~ /\\$/ { sub(/\\$/, "", line); pending = line; next }
+        index(line, key "=\"") == 1 && line ~ /"$/ {
+            value = substr(line, length(key) + 3)
+            sub(/"$/, "", value)
+            print value
+            exit
+        }
+    ' "$file"
 }
 
 # The build number a SlackBuild defaults to, from BUILD=${BUILD:-N}; nothing
