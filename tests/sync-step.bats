@@ -15,7 +15,7 @@ setup() {
 
 projects() { # the API listing to answer with
 	printf '%s' "$1" >"$dir/projects.json"
-	export CURL_STUB_PROJECTS="$dir/projects.json"
+	export CURL_STUB_NEWRELEASESIO_PROJECTS="$dir/projects.json"
 }
 
 # The harness exits with the step's status, so `run sync` leaves it in $status.
