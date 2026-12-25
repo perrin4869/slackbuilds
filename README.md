@@ -35,8 +35,11 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   holds the one place that says which hosts count as providers (`provider_of`,
   `host_of`): adding one there makes it pollable, resolvable and trackable.
 - `scripts/regenerate-package.sh <prgnam> <version> <upstream-checkout> <out-dir>` -
-  writes the `.info` and `.SlackBuild` for one package at a version.
-- `scripts/rust-info.sh` - crate list generator for Rust packages.
+  writes the `.info` and `.SlackBuild` for one package at a version: upstream's two
+  files with `VERSION`, `BUILD` and the download keys rewritten, and everything else
+  carried over.
+- `scripts/rust-info.sh` - prints the `DOWNLOAD`/`MD5SUM` block for a Rust package,
+  crate list and checksums included.
 - `scripts/check-build.sh` - what `check.yml` runs inside the check image:
   sbolint, build, sbopkglint.
 - `tests/` - [bats-core](https://github.com/bats-core/bats-core) tests, run by

@@ -92,6 +92,37 @@ STUB
 	grep -qF 'MAINTAINER="Julian Grinblat"' "$dir/out/yq.info"
 }
 
+@test "X86_64_ONLY puts the tarball on the x86_64 pair" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	echo "X86_64_ONLY=1" >>"$dir/packages/yq.conf"
+	run --separate-stderr regenerate
+	[ "$status" -eq 0 ]
+	grep -qF 'DOWNLOAD="UNSUPPORTED"' "$dir/out/yq.info"
+	grep -qF 'MD5SUM=""' "$dir/out/yq.info"
+	grep -qF 'DOWNLOAD_x86_64="https://example.invalid/payload"' "$dir/out/yq.info"
+	grep -qF "MD5SUM_x86_64=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+}
+
+@test "an owned key missing from upstream's .info fails the run" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	# the pair the merge wants to write is not there to replace
+	cat >"$dir/upstream/system/yq/yq.info" <<'INFO'
+PRGNAM="yq"
+VERSION="1.0.0"
+HOMEPAGE="h"
+DOWNLOAD="x"
+MD5SUM="y"
+REQUIRES=""
+MAINTAINER="m"
+EMAIL="e"
+INFO
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"missing in .info: DOWNLOAD_x86_64"* ]]
+}
+
 @test "a missing upstream package is refused" {
 	rm -rf "$dir/upstream"
 	run --separate-stderr regenerate
