@@ -27,16 +27,19 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 
 @test "the same version is up to date" {
 	run check 4.53.6 4.53.6 0
+	[ "$status" -eq 0 ]
 	[ "$output" = UP_TO_DATE ]
 }
 
 @test "an older candidate is up to date" {
 	run check 4.53.6 4.53.1 0
+	[ "$status" -eq 0 ]
 	[ "$output" = UP_TO_DATE ]
 }
 
 @test "frozen short-circuits the comparison" {
 	run check 4.53.6 4.54.3 1
+	[ "$status" -eq 0 ]
 	[ "$output" = FROZEN ]
 }
 
@@ -61,6 +64,7 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 @test "upstream ahead of this repo is a version to reach" {
 	GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.60.0.info")"
 	run --separate-stderr check 4.53.6 4.54.3 0
+	[ "$status" -eq 0 ]
 	[ "$output" = NEEDS_UPDATE ]
 	[[ "$stderr" == *"upstream is at 4.60.0"* ]]
 }
@@ -80,11 +84,13 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 @test "a version already proposed on the open PR is PENDING" {
 	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_OPEN_PRS=1 \
 		GH_STUB_PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.3.info")"
+	[ "$status" -eq 0 ]
 	[ "$output" = PENDING ]
 }
 
 @test "an older version on the open PR is not" {
 	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_OPEN_PRS=1 \
 		GH_STUB_PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.0.info")"
+	[ "$status" -eq 0 ]
 	[ "$output" = NEEDS_UPDATE ]
 }

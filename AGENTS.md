@@ -58,9 +58,10 @@ Nothing here can be exercised by running a workflow, so:
 
 Shell:
 
-- `set -e` is masked inside a command substitution used in an assignment, so
-  `latest="$(failing)"` continues with an empty value. Every fallible call in a
-  workflow needs its own `|| die`.
+- `local v="$(failing)"` and `export v="$(failing)"` take their status from `local` or
+  `export`, not from the command, so `set -e` does not fire and the failure slips by
+  (shellcheck's SC2155). A plain `v="$(failing)"` does carry it. Every fallible call
+  here carries its own `|| die` regardless, which names what failed.
 - A variable set inside `$( ... )` is lost; only stdout comes back. `mapfile` in
   a pipeline fills an array in a subshell that dies with it - use `< <( ... )`.
 - `${arr[@]}` on an unset array is nothing under `set -u` (bash 4.4+), so a loop
