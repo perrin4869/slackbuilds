@@ -26,8 +26,8 @@ prepare() { # <our_version> <our_build> <up_version> <up_build>
 	git -C "$dir/upstream" remote add origin "$dir/upstream"
 	sed -i "/^BASE_COMMIT=/d" "$dir/packages/yq.conf"
 	printf 'BASE_COMMIT=%s\n' "$(git -C "$dir/upstream" rev-parse HEAD)" >>"$dir/packages/yq.conf"
-	UPSTREAM_INFO="$(printf 'PRGNAM="yq"\nVERSION="%s"\n' "$3")"
-	export UPSTREAM_INFO
+	GH_STUB_INFO="$(printf 'PRGNAM="yq"\nVERSION="%s"\n' "$3")"
+	export GH_STUB_INFO
 }
 
 # The harness exits with the step's status, so `run submit` leaves it in $status.
@@ -69,7 +69,7 @@ submit() {
 
 @test "a package upstream does not have fails the run" {
 	prepare 4.53.6 1 4.53.6 1
-	export UPSTREAM_STATUS=404
+	export GH_STUB_STATUS=404
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"new SlackBuilds go through the form"* ]]

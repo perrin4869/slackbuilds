@@ -13,7 +13,7 @@ setup() {
 	# regenerate downloads the source and hashes it; the wget stub serves this.
 	printf 'tarball payload\n' >"$dir/payload"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
-	export WGET_PAYLOAD="$dir/payload"
+	export WGET_STUB_PAYLOAD="$dir/payload"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs "$dir")"
 }

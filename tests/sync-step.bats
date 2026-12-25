@@ -7,7 +7,7 @@ load test_helper
 setup() {
 	dir="$(repo_copy_full)"
 	export CURL_STUB="$BATS_TEST_DIRNAME/scenarios/curl.sh"
-	export CURL_LOG="$dir/calls"
+	export CURL_STUB_LOG="$dir/calls"
 	: >"$dir/calls"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs "$dir")"
@@ -15,7 +15,7 @@ setup() {
 
 projects() { # the API listing to answer with
 	printf '%s' "$1" >"$dir/projects.json"
-	export PROJECTS_FILE="$dir/projects.json"
+	export CURL_STUB_PROJECTS="$dir/projects.json"
 }
 
 # The harness exits with the step's status, so `run sync` leaves it in $status.

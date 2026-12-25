@@ -9,7 +9,7 @@ setup() {
 	# The scenario the gh stub sources: 200 answers with the upstream .info body,
 	# 404 and 401 fail the way the real gh does.
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
-	export UPSTREAM_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
+	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 }
 
 # The verdict comes on stdout, diagnostics on stderr.
@@ -61,32 +61,32 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 }
 
 @test "upstream ahead of this repo is a version to reach" {
-	UPSTREAM_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.60.0.info")"
+	GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.60.0.info")"
 	run --separate-stderr check 4.53.6 4.54.3 0
 	[ "$output" = NEEDS_UPDATE ]
 	[[ "$stderr" == *"upstream is at 4.60.0"* ]]
 }
 
 @test "a package that is not upstream is fatal" {
-	run --separate-stderr check 4.53.6 4.54.3 0 UPSTREAM_STATUS=404
+	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_STATUS=404
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"not at system/yq upstream"* ]]
 }
 
 @test "an API failure is not read as absence" {
-	run --separate-stderr check 4.53.6 4.54.3 0 UPSTREAM_STATUS=401
+	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_STATUS=401
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"got HTTP 401"* ]]
 }
 
 @test "a version already proposed on the open PR is PENDING" {
-	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 \
-		PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.3.info")"
+	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_OPEN_PRS=1 \
+		GH_STUB_PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.3.info")"
 	[ "$output" = PENDING ]
 }
 
 @test "an older version on the open PR is not" {
-	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 \
-		PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.0.info")"
+	run --separate-stderr check 4.53.6 4.54.3 0 GH_STUB_OPEN_PRS=1 \
+		GH_STUB_PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.0.info")"
 	[ "$output" = NEEDS_UPDATE ]
 }

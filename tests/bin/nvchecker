@@ -1,6 +1,8 @@
 #!/bin/bash
-# Test stand-in for nvchecker: records the config and writes $STUB_VERSION into
-# the newver file it names. What the scripts do with the result is the point.
+# Test stand-in for nvchecker: records the config and writes a version into the
+# newver file it names. What the scripts do with the result is the point.
+# $NVCHECKER_STUB_VERSION is what a page scrape yields; a config that reads tags needs a tag,
+# and $NVCHECKER_STUB_TAG is what those get, falling back to $NVCHECKER_STUB_VERSION.
 
 set -uo pipefail
 
@@ -20,9 +22,9 @@ done
     exit 2
 }
 
-if [ -n "${NVCHECKER_LOG:-}" ]; then
-    cat "$config" >> "$NVCHECKER_LOG"
-    printf '\n' >> "$NVCHECKER_LOG"
+if [ -n "${NVCHECKER_STUB_LOG:-}" ]; then
+    cat "$config" >> "$NVCHECKER_STUB_LOG"
+    printf '\n' >> "$NVCHECKER_STUB_LOG"
 fi
 
 newver="$(sed -n 's/^newver = "\(.*\)"$/\1/p' "$config")"
@@ -31,4 +33,10 @@ newver="$(sed -n 's/^newver = "\(.*\)"$/\1/p' "$config")"
     exit 2
 }
 
-printf '{"version": 2, "data": {"pkg": {"version": "%s"}}}\n' "${STUB_VERSION:-0.0.0}" > "$newver"
+kind="$(sed -n 's/^source = "\(.*\)"$/\1/p' "$config")"
+case "$kind" in
+    git | github | gitea) version="${NVCHECKER_STUB_TAG:-${NVCHECKER_STUB_VERSION:-0.0.0}}" ;;
+    *) version="${NVCHECKER_STUB_VERSION:-0.0.0}" ;;
+esac
+
+printf '{"version": 2, "data": {"pkg": {"version": "%s"}}}\n' "$version" > "$newver"

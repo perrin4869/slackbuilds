@@ -1,7 +1,8 @@
 # Fixtures shared by the tests, loaded with `load test_helper`.
 #
-# Names in capitals are the contract the stubs read from the environment
-# ($UPSTREAM_INFO, $OPEN_PRS, $CURL_LOG, ...); everything else is a test-local.
+# Names in capitals are the contract the stubs read from the environment -
+# <TOOL>_STUB_<what it sets>, like $GH_STUB_INFO or $NVCHECKER_STUB_VERSION;
+# everything else is a test-local.
 
 # The tests make their own repositories, so the caller's own environment must not
 # reach them: commit signing, hooks, a signing key on a hardware token, but also a

@@ -42,9 +42,9 @@ Nothing here can be exercised by running a workflow, so:
   under GitHub.
 - The stubs are driven by environment: `tests/stubs/gh` sources `$GH_STUB` (a
   scenario defining `gh_stub`, one of `tests/scenarios/*.sh`), `tests/stubs/curl`
-  logs its arguments to `$CURL_LOG` and sources `$CURL_STUB`, `tests/stubs/wget`
-  prints `$WGET_PAYLOAD`,
-  and `tests/bin/nvchecker` writes `$STUB_VERSION` into the config's newver.
+  logs its arguments to `$CURL_STUB_LOG` and sources `$CURL_STUB`, `tests/stubs/wget`
+  prints `$WGET_STUB_PAYLOAD`,
+  and `tests/bin/nvchecker` writes `$NVCHECKER_STUB_VERSION` into the config's newver.
 - `actionlint`, `shfmt -d .` and `shellcheck --severity=warning` over
   `shfmt -f .` are what `lint.yml` runs; all three are worth running before
   pushing.
