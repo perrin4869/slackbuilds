@@ -50,14 +50,18 @@ check_image() {
 # --- .info parsing --------------------------------------------------
 
 # KEY="value", where the value may run over several lines with a trailing
-# backslash - upstream does for long REQUIRES and DOWNLOAD lists - and the shell
-# drops the backslash with the newline, keeping the continuation's indentation.
-# Joined first, so the answer is the value rather than its first line.
+# backslash - upstream does for long REQUIRES lists. The continuations are joined
+# with a single space, so the answer is the value as a list rather than its first
+# line, and no caller has to know how the file was wrapped.
 info_get() {
     local file="$1" key="$2"
     awk -v key="$key" '
-        { line = pending $0; pending = "" }
-        line ~ /\\$/ { sub(/\\$/, "", line); pending = line; next }
+        {
+            if (pending == "") line = $0
+            else { cont = $0; sub(/^[ \t]+/, "", cont); line = pending " " cont }
+            pending = ""
+        }
+        line ~ /\\$/ { sub(/[ \t]*\\$/, "", line); pending = line; next }
         index(line, key "=\"") == 1 && line ~ /"$/ {
             value = substr(line, length(key) + 3)
             sub(/"$/, "", value)

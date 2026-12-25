@@ -46,10 +46,8 @@ setup() {
 
 @test "info_get joins a value continued over lines" {
 	info="$BATS_TEST_DIRNAME/fixtures/clusterssh.info"
-	# The shell drops the backslash with the newline and keeps the indentation, so
-	# the value carries runs of spaces; compare it as words.
-	read -r -a deps <<<"$(info_get "$info" REQUIRES)"
-	[ "${deps[*]}" = "perl-Try-Tiny perl-File-Which perl-Test-Pod perl-Test-Pod-Coverage perl-CPAN-Changes perl-tk perl-Test-Trap perl-Exception-Class perl-Readonly perl-Sort-Naturally perl-Test-PerlTidy perl-X11-Protocol-Other" ]
+	# The continuation's own indentation does not survive the join.
+	[ "$(info_get "$info" REQUIRES)" = "perl-Try-Tiny perl-File-Which perl-Test-Pod perl-Test-Pod-Coverage perl-CPAN-Changes perl-tk perl-Test-Trap perl-Exception-Class perl-Readonly perl-Sort-Naturally perl-Test-PerlTidy perl-X11-Protocol-Other" ]
 	# The keys on the far side of the continuation are still read.
 	[ "$(info_get "$info" VERSION)" = "4.19" ]
 	[ "$(info_get "$info" MAINTAINER)" = "Michel A. Begue" ]

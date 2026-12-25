@@ -89,7 +89,7 @@ Data:
 
 - `jq -r` pretty-prints, so counting output lines is not counting objects.
 - `info_get` reads a quoted `KEY="value"`, joining a value continued over lines
-  with a trailing backslash; an unquoted or space-padded `VERSION=` reads as empty,
-  which must be an error, not "absent".
+  with a single space; an unquoted or space-padded `VERSION=` reads as empty, which
+  must be an error, not "absent".
 - `git diff --diff-filter=M` for submissions: an added `.info` is a new baseline,
   not a submission (the first push of `sbo/` adds every package at once).
