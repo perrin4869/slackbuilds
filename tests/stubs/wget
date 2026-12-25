@@ -1,7 +1,7 @@
 #!/bin/bash
-# Stand-in for wget: prints the payload named by $WGET_STUB_PAYLOAD, which is what a
-# source download would have written to stdout. Fails if $WGET_STUB_FAIL is set, so a
-# test can drive the download failure path without waiting on a network.
+# Stand-in for wget: prints the payload named by $WGET_STUB_PAYLOAD, which is what
+# a source download would have written to stdout. Fails if $WGET_STUB_FAIL is set,
+# so a test can drive the download failure path without waiting on a network.
 
 set -uo pipefail
 

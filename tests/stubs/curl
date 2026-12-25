@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stand-in for curl. Every invocation's arguments are appended to $CURL_STUB_LOG, so
-# a test can assert what was asked for, and $CURL_STUB names a file defining
+# Stand-in for curl. Every invocation's arguments are appended to $CURL_STUB_LOG,
+# so a test can assert what was asked for, and $CURL_STUB names a file defining
 # curl_stub() that prints the body and returns curl's status (0 for 2xx, 22 for
 # a --fail-with-body rejection).
 
