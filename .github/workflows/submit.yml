@@ -148,7 +148,8 @@ jobs:
           # The push below is from a shallow clone, so its parent commit has
           # to exist on the fork. Syncing after the checkout guarantees the
           # fork is at or ahead of it.
-          GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF"
+          GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF" ||
+              die "$PRGNAM: could not sync $SBO_FORK's $UPSTREAM_REF"
 
           # Mirror the directory, deletions included: a patch can stop being needed,
           # and the BASE_COMMIT check above proved upstream has not touched it.
@@ -172,9 +173,11 @@ jobs:
             remote_sha="$(printf '%s\n' "$refs" | cut -f1)"
             if [ -n "$remote_sha" ]; then
               git push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
-                fork "HEAD:refs/heads/${branch}"
+                fork "HEAD:refs/heads/${branch}" ||
+                die "$PRGNAM: could not push $branch to the fork"
             else
-              git push --quiet fork "HEAD:refs/heads/${branch}"
+              git push --quiet fork "HEAD:refs/heads/${branch}" ||
+                die "$PRGNAM: could not push $branch to the fork"
             fi
           )
 

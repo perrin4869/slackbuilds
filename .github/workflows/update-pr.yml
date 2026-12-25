@@ -68,7 +68,7 @@ jobs:
           # The whole directory, both managed files included: whatever upstream
           # changed in them survives when adopting, and is the input to
           # regenerate-package.sh when there is a release to write for.
-          rsync -a --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+          rsync -a --checksum --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
 
           # Upstream at or ahead of the requested version means its copy is the
           # one to keep, so there is nothing to regenerate. Otherwise a release

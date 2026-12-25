@@ -38,6 +38,7 @@ sync() {
 @test "a frozen package's project is removed" {
 	projects '{"projects":[{"id":"id-sbt","provider":"github","name":"sbt/sbt","webhooks":["hook"]}]}'
 	run --separate-stderr sync
+	[ "$status" -eq 0 ]
 	[[ "$stderr" == *"sbt: removing github/sbt/sbt"* ]]
 	[[ "$(cat "$dir/calls")" == *DELETE* ]]
 }
@@ -45,7 +46,10 @@ sync() {
 @test "a tracked package with the hook is left alone" {
 	projects '{"projects":[{"id":"id-yq","provider":"github","name":"mikefarah/yq","webhooks":["hook"]}]}'
 	run --separate-stderr sync
+	[ "$status" -eq 0 ]
 	[[ "$stderr" == *"yq: already tracked with webhook attached"* ]]
+	# left alone means no request touches it
+	[ "$(grep -c 'id-yq' "$dir/calls")" -eq 0 ]
 }
 
 @test "the provider follows the host" {
@@ -58,6 +62,7 @@ TAG_REGEX='^([0-9]+\.[0-9]+)$'
 DOWNLOAD_URL="https://codeberg.org/helix-editor/helix/archive/%VERSION%.tar.gz"
 CONF
 	run --separate-stderr sync
+	[ "$status" -eq 0 ]
 	[[ "$(cat "$dir/calls")" == *'"provider": "codeberg"'* ]]
 	[[ "$(cat "$dir/calls")" == *'"name": "helix-editor/helix"'* ]]
 }

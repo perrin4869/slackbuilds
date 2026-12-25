@@ -12,8 +12,10 @@ setup() {
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
 	# regenerate downloads the source and hashes it; the wget stub serves this.
 	printf 'tarball payload\n' >"$dir/payload"
-	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
+	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload-%VERSION%.tar.gz"|' \
+		"$dir/packages/yq.conf"
 	export WGET_STUB_PAYLOAD="$dir/payload"
+	export WGET_STUB_LOG="$dir/wget.calls"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs "$dir")"
 }
@@ -31,6 +33,8 @@ regenerate() { # [VAR=VALUE ...]
 	grep -qF 'BUILD=${BUILD:-1}' "$dir/out/yq.SlackBuild"
 	grep -qF 'VERSION="2.0.0"' "$dir/out/yq.info"
 	grep -qF "MD5SUM=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+	# and that is the URL it went and fetched
+	[ "$(grep -c 'payload-2.0.0.tar.gz' "$dir/wget.calls")" -eq 1 ]
 }
 
 @test "a SlackBuild that writes BUILD outright is refused" {
@@ -65,7 +69,7 @@ regenerate() { # [VAR=VALUE ...]
 		"$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
 	[ "$status" -eq 0 ]
-	grep -qF 'DOWNLOAD="https://example.invalid/payload"' "$dir/out/yq.info"
+	grep -qF 'DOWNLOAD="https://example.invalid/payload-2.0.0.tar.gz"' "$dir/out/yq.info"
 	# the continuation is gone with the value it belonged to
 	! grep -qF 'mirror' "$dir/out/yq.info"
 }
@@ -100,7 +104,7 @@ STUB
 	[ "$status" -eq 0 ]
 	grep -qF 'DOWNLOAD="UNSUPPORTED"' "$dir/out/yq.info"
 	grep -qF 'MD5SUM=""' "$dir/out/yq.info"
-	grep -qF 'DOWNLOAD_x86_64="https://example.invalid/payload"' "$dir/out/yq.info"
+	grep -qF 'DOWNLOAD_x86_64="https://example.invalid/payload-2.0.0.tar.gz"' "$dir/out/yq.info"
 	grep -qF "MD5SUM_x86_64=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
 }
 
@@ -121,6 +125,24 @@ INFO
 	run --separate-stderr regenerate
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"missing in .info: DOWNLOAD_x86_64"* ]]
+}
+
+@test "a DOWNLOAD_URL without the version placeholder is refused" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload.tar.gz"|' \
+		"$dir/packages/yq.conf"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"no %VERSION%"* ]]
+}
+
+@test "a download that fails fails the run" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	run --separate-stderr regenerate WGET_STUB_FAIL="connection reset"
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"failed to download"* ]]
 }
 
 @test "a missing upstream package is refused" {

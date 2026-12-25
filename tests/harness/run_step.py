@@ -40,7 +40,11 @@ def main(argv):
     with open(path) as f:
         doc = yaml.safe_load(f)
 
-    steps = doc["jobs"][job]["steps"]
+    jobs = doc.get("jobs") or {}
+    if job not in jobs:
+        print(f"no job {job!r}; jobs are: {list(jobs)}", file=sys.stderr)
+        return 64
+    steps = jobs[job].get("steps") or []
     step = next(
         (s for s in steps if step_id in (s.get("id"), s.get("name"))), None
     )

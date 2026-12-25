@@ -10,7 +10,9 @@ verify a change without GitHub, and the traps that have already caught us.
 - `packages/<prgnam>.conf` - one per tracked package: how to detect its version
   (`SOURCE`, `TAG_REGEX` or `NVCHECKER_REGEX`), and how to regenerate it.
 - `sbo/<category>/<prgnam>/` - this repo's copy of the package, in upstream's
-  layout. Written by the pipeline, not by hand, except for deliberate fixes.
+  layout. Written by the pipeline: an update PR mirrors upstream's directory over it,
+  deletions included, so a hand fix here lasts until that package's next release -
+  land it upstream before then, or the next submission proposes the reversion.
 - `scripts/` - the shell the workflows run: `lib.sh` (shared helpers),
   `check-package.sh` (verdicts), `resolve-version.sh`, `nvchecker-version.sh`,
   `regenerate-package.sh`, `check-build.sh`, and vendored `rust-info.sh`, which here
@@ -44,7 +46,8 @@ Nothing here can be exercised by running a workflow, so:
   `$GH_STUB_INFO` (the upstream body), `$GH_STUB_STATUS` (200, 404 or a 401),
   `$GH_STUB_OPEN_PRS` and `$GH_STUB_PENDING_INFO`; `tests/stubs/curl` logs to
   `$CURL_STUB_LOG` and serves `$CURL_STUB_NEWRELEASESIO_PROJECTS`; `tests/stubs/wget`
-  prints `$WGET_STUB_PAYLOAD` and fails on `$WGET_STUB_FAIL`; and
+  logs to `$WGET_STUB_LOG`, prints `$WGET_STUB_PAYLOAD` and fails on `$WGET_STUB_FAIL`;
+  and
   `tests/bin/nvchecker` writes `$NVCHECKER_STUB_VERSION` (or `$NVCHECKER_STUB_TAG`)
   into the config's newver.
 - `actionlint`, `shfmt -d .` and `shellcheck --severity=warning` over

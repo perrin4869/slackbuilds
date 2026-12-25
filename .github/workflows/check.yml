@@ -67,8 +67,9 @@ jobs:
         run: |
           set -euo pipefail
           src="sbo/${CATEGORY}/${PRGNAM}"
-          cp "$src/${PRGNAM}.info" "$src/${PRGNAM}.SlackBuild" \
-            "upstream/${CATEGORY}/${PRGNAM}/"
+          # The whole directory, deletions included: what gets built is what
+          # submit.yml mirrors upstream, patches and helpers too.
+          rsync -a --checksum --delete "$src/" "upstream/${CATEGORY}/${PRGNAM}/"
 
       - name: Select build image
         id: meta
@@ -111,8 +112,9 @@ jobs:
             "$IMAGE" \
             bash -l /check-build.sh 2>&1 | tee build-log.txt
 
-      # Catches a build of the image's SBo copy instead of this PR's files
-      # (the -e REPO_* flags above): that would be upstream's version.
+      # Catches a build of the image's SBo copy instead of this PR's files,
+
+      # which the overlay above puts at the mounted local slot.
       - name: Check the built version matches the PR
         env:
           CATEGORY: ${{ matrix.package.category }}

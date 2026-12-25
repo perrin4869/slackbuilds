@@ -1,9 +1,14 @@
 #!/bin/bash
 # Stand-in for wget: prints the payload named by $WGET_STUB_PAYLOAD, which is what a
-# source download would have written to stdout. Fails with $WGET_STUB_FAIL as its
-# message, so a test can drive the download failure path without a network.
+# source download would have written to stdout. Every invocation's arguments are
+# appended to $WGET_STUB_LOG; $WGET_STUB_FAIL fails the download with that message,
+# so a test can drive the failure path without a network.
 
 set -uo pipefail
+
+if [ -n "${WGET_STUB_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$WGET_STUB_LOG"
+fi
 
 if [ -n "${WGET_STUB_FAIL:-}" ]; then
     echo "wget stub: $WGET_STUB_FAIL" >&2

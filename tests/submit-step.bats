@@ -40,15 +40,16 @@ submit() {
 @test "a newer version is submitted" {
 	prepare 4.54.3 1 4.53.6 1
 	run --separate-stderr submit
-	# the push fails here, which is how far a submission gets without a fork
+	# the push is where it stops without a fork, which is as far as "submitted" goes
 	[ "$status" -eq 1 ]
-	[[ "$stderr" == *"Authentication failed"* ]]
+	[[ "$stderr" == *"could not ask the fork"* ]]
 }
 
 @test "a rebuild - same version, higher build - is submitted" {
 	prepare 4.53.6 2 4.53.6 1
 	run --separate-stderr submit
-	[[ "$stderr" == *"Authentication failed"* ]]
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"could not ask the fork"* ]]
 }
 
 @test "the same version and build fails the run" {
@@ -78,6 +79,7 @@ submit() {
 @test "the commit is authored by the package's maintainer" {
 	prepare 4.54.3 1 4.53.6 1
 	run --separate-stderr submit
+	[ "$status" -eq 1 ]
 	[ "$(git -C "$dir/upstream" log -1 --format='%an <%ae>')" = \
 		"Julian Grinblat <julian@dotcore.co.il>" ]
 }

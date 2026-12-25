@@ -6,13 +6,16 @@
 
 # The tests make their own repositories, so the caller's environment must not reach
 # them: commit signing and hooks, a signing key on a hardware token, a ~/.ssh/config
-# with a ProxyCommand, a ~/.netrc. A throwaway HOME and config directory cover all of
-# it at once. GIT_CONFIG_NOSYSTEM covers /etc/gitconfig, which is not under HOME;
+# with a ProxyCommand, a ~/.netrc. A throwaway HOME and config directory cover the
+# files; git reads identity, config and transport from the environment ahead of any
+# file, so the GIT_* variables go too. GIT_CONFIG_NOSYSTEM covers /etc/gitconfig,
+# which is not under HOME;
 # BATS_FILE_TMPDIR rather than BATS_TEST_TMPDIR, which is unset while a test file is
 # being loaded. GIT_AUTHOR_* and GIT_COMMITTER_* stay unset: git prefers them to any
 # `-c user.name`, which submit-step asserts comes from the package's .info.
 # GIT_CONFIG_PARAMETERS and friends are out of reach this way - the caller's
 # environment may already hold them.
+while read -r name; do unset "$name"; done < <(compgen -v GIT_)
 export HOME="$BATS_FILE_TMPDIR/home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export GIT_CONFIG_NOSYSTEM=1

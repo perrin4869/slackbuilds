@@ -56,8 +56,16 @@ prgdir="$(tar tf "$archive" | head -1 | cut -d/ -f1)"
 
 # Get name and version for Crate dependencies
 grep -e ^name -e ^version "$prgdir/Cargo.lock" | grep \" | cut -d \" -f2- | tr -d \" > deps
+[ -s deps ] || {
+    echo "no crates read from $prgdir/Cargo.lock" >&2
+    exit 1
+}
 # Get checksum as well
 grep ^checksum "$prgdir/Cargo.lock" | grep \" | cut -d \" -f2- | tr -d \" > checksums
+[ -s checksums ] || {
+    echo "no checksums in $prgdir/Cargo.lock" >&2
+    exit 1
+}
 
 echo "$download_field"='"'$URL \\ > DOWNLOADS
 
@@ -120,7 +128,10 @@ while read -r crate; do
     sha256=$(sha256sum CRATES/$crate | cut -d' ' -f-1)
     COUNT=$((COUNT + 1))
     cksum=$(head -n $COUNT checksums | tac | head -n 1)
-    [ $sha256 != $cksum ] && echo $crate has a bad sha256sum! && exit
+    if [ "$sha256" != "$cksum" ]; then
+        echo "$crate has a bad sha256sum!" >&2
+        exit 1
+    fi
 done < depsgood
 
 echo "$md5_field"='"'"$(md5sum "$archive" | cut -d' ' -f-1)" \\ > MD5SUMS

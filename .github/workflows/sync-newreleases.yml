@@ -127,7 +127,7 @@ jobs:
               fi
 
               id="$(printf '%s' "$existing" | jq -r '.id')"
-              has_hook="$(printf '%s' "$existing" | jq -r --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) | index($h) != null')"
+              has_hook="$(printf '%s' "$existing" | jq -r --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) | map(tostring) | index($h) != null')"
               if [ "$has_hook" != "true" ]; then
                 log "$PRGNAM: attaching webhook to existing project ${provider}/${repo}"
                 hooks="$(printf '%s' "$existing" | jq -c --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) + [$h]')"

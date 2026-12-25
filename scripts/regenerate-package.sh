@@ -33,17 +33,20 @@ sed -E \
     -e 's/^(BUILD=\$\{BUILD:-)[^}]*(\})/\11\2/' \
     "$src_pkg_dir/${PRGNAM}.SlackBuild" > "$out_dir/${PRGNAM}.SlackBuild"
 
-if ! grep -qF "VERSION=\${VERSION:-${version}}" "$out_dir/${PRGNAM}.SlackBuild"; then
+if ! grep -qxF "VERSION=\${VERSION:-${version}}" "$out_dir/${PRGNAM}.SlackBuild"; then
     die "$PRGNAM: couldn't rewrite the VERSION=\${VERSION:-...} line in ${PRGNAM}.SlackBuild"
 fi
 
 # A version bump starts a new build, so the line has to have been reset: a
 # SlackBuild writing BUILD=2 outright would otherwise ship the old number.
-if ! grep -qF "BUILD=\${BUILD:-1}" "$out_dir/${PRGNAM}.SlackBuild"; then
+if ! grep -qxF "BUILD=\${BUILD:-1}" "$out_dir/${PRGNAM}.SlackBuild"; then
     die "$PRGNAM: couldn't reset BUILD to 1 in ${PRGNAM}.SlackBuild"
 fi
 
 url="${DOWNLOAD_URL//%VERSION%/$version}"
+# Without the placeholder every version downloads the same tarball, and the new
+# VERSION would be written over the old one's DOWNLOAD and MD5SUM.
+[ "$url" != "$DOWNLOAD_URL" ] || die "$PRGNAM: DOWNLOAD_URL has no %VERSION% in it"
 
 # The keys this script owns: VERSION, plus whichever download and md5 pairs the
 # strategy works out. Everything else upstream wrote is carried over below.
