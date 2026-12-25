@@ -8,7 +8,6 @@ setup() {
 	# the gh stub answers the upstream .info lookup from GH_STUB_INFO
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
 	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
-	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh_slackbuilds.sh"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs "$dir")"
 }

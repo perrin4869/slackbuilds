@@ -40,11 +40,13 @@ Nothing here can be exercised by running a workflow, so:
   step's `run:` body and runs it with `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`
   pointing at anonymous in-memory files, so the step writes to a path as it would
   under GitHub.
-- The stubs are driven by environment: `tests/stubs/gh` sources `$GH_STUB` (a
-  scenario defining `gh_stub`, one of `tests/scenarios/*.sh`), `tests/stubs/curl`
-  logs its arguments to `$CURL_STUB_LOG` and sources `$CURL_STUB`, `tests/stubs/wget`
-  prints `$WGET_STUB_PAYLOAD`,
-  and `tests/bin/nvchecker` writes `$NVCHECKER_STUB_VERSION` into the config's newver.
+- The stubs answer from environment, each from its own names: `tests/stubs/gh` from
+  `$GH_STUB_INFO` (the upstream body), `$GH_STUB_STATUS` (200, 404 or a 401),
+  `$GH_STUB_OPEN_PRS` and `$GH_STUB_PENDING_INFO`; `tests/stubs/curl` logs to
+  `$CURL_STUB_LOG` and serves `$CURL_STUB_NEWRELEASESIO_PROJECTS`; `tests/stubs/wget`
+  prints `$WGET_STUB_PAYLOAD` and fails on `$WGET_STUB_FAIL`; and
+  `tests/bin/nvchecker` writes `$NVCHECKER_STUB_VERSION` (or `$NVCHECKER_STUB_TAG`)
+  into the config's newver.
 - `actionlint`, `shfmt -d .` and `shellcheck --severity=warning` over
   `shfmt -f .` are what `lint.yml` runs; all three are worth running before
   pushing.

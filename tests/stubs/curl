@@ -1,8 +1,7 @@
 #!/bin/bash
-# Stand-in for curl. Every invocation's arguments are appended to $CURL_STUB_LOG,
-# so a test can assert what was asked for, and $CURL_STUB names a file defining
-# curl_stub() that prints the body and returns curl's status (0 for 2xx, 22 for
-# a --fail-with-body rejection).
+# Stand-in for curl: newreleases.io, where $CURL_STUB_NEWRELEASESIO_PROJECTS is a
+# file holding the listing as it stands. Every invocation's arguments are appended to
+# $CURL_STUB_LOG, so a test can assert what was asked for.
 
 set -uo pipefail
 
@@ -10,12 +9,8 @@ if [ -n "${CURL_STUB_LOG:-}" ]; then
     printf '%s\n' "$*" >> "$CURL_STUB_LOG"
 fi
 
-if [ -z "${CURL_STUB:-}" ] || [ ! -f "${CURL_STUB}" ]; then
-    echo "curl stub: CURL_STUB is not set to a scenario file" >&2
-    exit 2
-fi
-
-# shellcheck source=/dev/null
-source "$CURL_STUB"
-
-curl_stub "$@"
+case " $* " in
+    *" -X GET "*) cat "${CURL_STUB_NEWRELEASESIO_PROJECTS}" ;;
+    *" -X POST "*) printf '{"id":"new"}\n' ;;
+    *" -X DELETE "*) printf '{"message":"OK","code":200}\n' ;;
+esac

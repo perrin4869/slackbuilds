@@ -6,7 +6,6 @@ load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"
-	export CURL_STUB="$BATS_TEST_DIRNAME/scenarios/curl_newreleases.sh"
 	export CURL_STUB_LOG="$dir/calls"
 	: >"$dir/calls"
 	# shellcheck disable=SC2155  # with_stubs only prints

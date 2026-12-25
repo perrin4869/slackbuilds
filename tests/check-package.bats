@@ -16,8 +16,7 @@ setup() {
 check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 	local tracked="$1" candidate="$2" frozen="$3"
 	shift 3
-	env GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh_slackbuilds.sh" \
-		PATH="$(with_stubs "$dir")" "$@" \
+	env PATH="$(with_stubs "$dir")" "$@" \
 		"$dir/scripts/check-package.sh" system yq "$tracked" "$candidate" "$frozen" owner/repo
 }
 

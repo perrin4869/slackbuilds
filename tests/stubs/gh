@@ -1,17 +1,28 @@
 #!/bin/bash
-# Stand-in for gh. $GH_STUB names a file defining gh_stub(), which prints the
-# answer and returns its status; the real gh exits non-zero for HTTP errors and so
-# must the scenario. That path is the only variable read here: the answers come
-# from whatever the scenario reads, listed at the top of tests/scenarios/gh_slackbuilds.sh.
+# Stand-in for gh: the SBo repositories' answers, and the status the real gh gives
+# with them - non-zero for an HTTP error.
+#
+# $GH_STUB_INFO is the body of a 200, the package's .info as it stands upstream, and
+# $GH_STUB_STATUS picks it: 200, 404, or anything else for a 401. $GH_STUB_OPEN_PRS
+# is what `gh pr list` returns and $GH_STUB_PENDING_INFO what a pending submission
+# holds.
 
 set -uo pipefail
 
-if [ -z "${GH_STUB:-}" ] || [ ! -f "${GH_STUB}" ]; then
-    echo "gh stub: GH_STUB is not set to a scenario file" >&2
-    exit 2
-fi
-
-# shellcheck source=/dev/null
-source "$GH_STUB"
-
-gh_stub "$@"
+case "$*" in
+    *--include*)
+        case "${GH_STUB_STATUS:-200}" in
+            200) printf 'HTTP/2.0 200 OK\r\n\r\n%s\n' "${GH_STUB_INFO:-}" ;;
+            404)
+                printf 'HTTP/2.0 404 Not Found\r\n\r\n'
+                exit 1
+                ;;
+            *)
+                printf 'HTTP/2.0 401 Unauthorized\r\n\r\n'
+                exit 1
+                ;;
+        esac
+        ;;
+    *"pr list"*) printf '%s\n' "${GH_STUB_OPEN_PRS:-0}" ;;
+    *ref=update*) printf '%s\n' "${GH_STUB_PENDING_INFO:-}" ;;
+esac

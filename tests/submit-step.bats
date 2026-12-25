@@ -8,7 +8,6 @@ load test_helper
 setup() {
 	dir="$(repo_copy_full)"
 	mkdir -p "$dir/upstream/system/yq"
-	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh_slackbuilds.sh"
 }
 
 # Our copy is at <our_version>/<our_build>, upstream at <up_version>/<up_build>.
