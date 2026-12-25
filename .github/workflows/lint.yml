@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: mfinelli/setup-shfmt@v4
+      - uses: mfinelli/setup-shfmt@v5
         with:
           shfmt-version: 3.14.1
 
@@ -35,7 +35,7 @@ jobs:
 
       # The file list is shfmt's: it already selects our shell files from
       # .editorconfig, including any without a .sh suffix.
-      - uses: mfinelli/setup-shfmt@v4
+      - uses: mfinelli/setup-shfmt@v5
         with:
           shfmt-version: 3.14.1
 
