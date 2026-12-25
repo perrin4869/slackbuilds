@@ -112,9 +112,9 @@ upstream_version() {
 
 # --- version resolution ---------------------------------------------
 
-# Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match,
-# and nothing if the regex has no group. bash's own matching, so the regex is
-# never re-quoted into a sed expression (where a "/" or no group would break).
+# Capture group 1 of <tag> matched by <regex>; nothing if it doesn't match, and
+# nothing if the regex has no group. bash does the matching, so a "/" in the regex
+# or a missing group needs no escaping.
 extract_version() {
     local tag="$1" regex="$2"
     [[ "$tag" =~ $regex ]] || return 0

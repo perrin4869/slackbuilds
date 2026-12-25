@@ -1,13 +1,12 @@
 #!/usr/bin/env bats
-# check-package.sh: every verdict, and the failures that must not read as
-# verdicts. gh is a stub whose answers come from the environment.
+# check-package.sh: every verdict, and the failures that must not read as verdicts.
 
 load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"
-	# The scenario the gh stub sources: 200 answers with the upstream .info body,
-	# 404 and 401 fail the way the real gh does.
+	# What the gh stub answers with: the upstream .info body, and statuses that fail
+	# the way the real gh does.
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
 	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 }

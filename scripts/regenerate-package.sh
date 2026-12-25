@@ -66,8 +66,7 @@ case "$STRATEGY" in
         trap 'rm -rf "$workdir"' EXIT
         downloads="$(
             cd "$workdir" || die "$PRGNAM: could not enter $workdir"
-            PRGNAM="$PRGNAM" VERSION="$version" URL="$url" X86_64_ONLY="$X86_64_ONLY" \
-                bash "$SCRIPT_DIR/rust-info.sh"
+            URL="$url" X86_64_ONLY="$X86_64_ONLY" bash "$SCRIPT_DIR/rust-info.sh"
         )"
         ;;
 
@@ -76,8 +75,8 @@ case "$STRATEGY" in
         ;;
 esac
 
-# Upstream's .info verbatim apart from the keys above - the same treatment the
-# SlackBuild gets - so a key SBo adds later is carried over instead of dropped.
+# Upstream's .info verbatim apart from the keys above, the same treatment the
+# SlackBuild gets, so a key SBo adds later is carried over.
 # The fragment goes in through the environment, which does not eat backslashes.
 INFO_FRAGMENT="VERSION=\"$version\"
 $downloads" awk '

@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Automatic $PRGNAM.info generator for Rust software. Set X86_64_ONLY=1
-# for software that supports x86-64 only; the default (0) supports both
-# x86-64 and x86.
+# The DOWNLOAD and MD5SUM block for a Rust package, crate list and checksums
+# included. Set X86_64_ONLY=1 for software that supports x86-64 only; the default
+# (0) supports both x86-64 and x86.
 
 # Copyright 2022 K. Eugene Carlson  Tsukuba, Japan
 # All rights reserved.
@@ -28,13 +28,7 @@
 # convenient (a DEBUG directory with files from intermediate steps is
 # generated).
 
-# Information about the program goes here
-PRGNAM=${PRGNAM:-}
-VERSION=${VERSION:-}
-HOMEPAGE=${HOMEPAGE:-}
-REQUIRES=${REQUIRES:-}
-MAINTAINER=${MAINTAINER:-}
-EMAIL=${EMAIL:-}
+# What the caller sets. The rest of the .info is upstream's.
 X86_64_ONLY=${X86_64_ONLY:-0}
 
 # Package tarball download
@@ -55,7 +49,7 @@ fi
 rm -rf DEBUG CRATES
 
 wget "$URL" || exit
-# prgdir from the tarball itself: the repo name can differ from PRGNAM (jj).
+# prgdir from the tarball itself: the repository can be named differently (jj).
 archive="$(basename "$URL")"
 tar xf "$archive" || exit
 prgdir="$(tar tf "$archive" | head -1 | cut -d/ -f1)"

@@ -14,7 +14,7 @@ verify a change without GitHub, and the traps that have already caught us.
 - `scripts/` - the shell the workflows run: `lib.sh` (shared helpers),
   `check-package.sh` (verdicts), `resolve-version.sh`, `nvchecker-version.sh`,
   `regenerate-package.sh`, `check-build.sh`, and vendored `rust-info.sh`, which here
-  prints the download block rather than a whole `.info`.
+  prints the `DOWNLOAD`/`MD5SUM` block that `regenerate-package.sh` merges.
 - `.github/workflows/` - `webhook.yml` and `poll.yml` detect, `update-pr.yml`
   opens the PR here, `submit.yml` pushes it upstream, `sync-newreleases.yml`
   reconciles the newreleases.io projects, `check.yml` builds, `lint.yml` lints,
@@ -40,7 +40,7 @@ Nothing here can be exercised by running a workflow, so:
   step's `run:` body and runs it with `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`
   pointing at anonymous in-memory files, so the step writes to a path as it would
   under GitHub.
-- The stubs answer from environment, each from its own names: `tests/stubs/gh` from
+- Each stub answers from its own variables: `tests/stubs/gh` from
   `$GH_STUB_INFO` (the upstream body), `$GH_STUB_STATUS` (200, 404 or a 401),
   `$GH_STUB_OPEN_PRS` and `$GH_STUB_PENDING_INFO`; `tests/stubs/curl` logs to
   `$CURL_STUB_LOG` and serves `$CURL_STUB_NEWRELEASESIO_PROJECTS`; `tests/stubs/wget`
@@ -68,15 +68,14 @@ Shell:
 - `printf '%s\n' "${arr[@]}"` prints one empty line for an empty array.
 - `$( ... )` strips trailing newlines, `sort` adds one, `split` on it yields an
   empty last element. jq's `-s` keeps the newline; `splits("\n")` shows it.
-- `GIT_AUTHOR_NAME` / `GIT_COMMITTER_NAME` override `-c user.name`, which is why
-  the tests isolate `GIT_CONFIG_GLOBAL` instead of exporting an identity.
+- `GIT_AUTHOR_*` / `GIT_COMMITTER_*` override any `-c user.name`, which is why the
+  tests export no identity: submit-step asserts the author comes from the `.info`.
 - `rsync -a` skips a file whose size and mtime match, even when the content
   differs; `--checksum` is what makes it compare. `cp -a` never skips.
-- `git` prefers environment over config, and a repository whose global config
-  signs commits will ask for the signing key: this machine's is on a YubiKey, so
-  fixture commits prompt for a PIN unless the tests' `HOME` and
-  `XDG_CONFIG_HOME` are moved off the real ones, which is what `test_helper.bash`
-  does now - it also hides `~/.ssh/config` and `~/.netrc` from the steps.
+- `git` prefers environment over config, and a global config that signs commits asks
+  for the key: this machine's is on a YubiKey, so fixture commits would prompt for a
+  PIN. The tests move `HOME` and `XDG_CONFIG_HOME` off the real ones, which also hides
+  `~/.ssh/config` and `~/.netrc` from the steps.
 
 GitHub Actions:
 

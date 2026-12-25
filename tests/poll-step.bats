@@ -5,7 +5,7 @@ load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"
-	# the gh stub answers the upstream .info lookup from GH_STUB_INFO
+	# the upstream .info body the gh stub answers with
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
 	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 	# shellcheck disable=SC2155  # with_stubs only prints

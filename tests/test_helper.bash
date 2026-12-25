@@ -4,25 +4,24 @@
 # <TOOL>_STUB_<what it sets>, like $GH_STUB_INFO or $NVCHECKER_STUB_VERSION;
 # everything else is a test-local.
 
-# The tests make their own repositories, so the caller's own environment must not
-# reach them: commit signing, hooks, a signing key on a hardware token, but also a
-# ~/.ssh/config with a ProxyCommand and a ~/.netrc. A throwaway HOME and config
-# directory cover all of it at once, rather than the git config files one by one.
-# GIT_CONFIG_NOSYSTEM stays because /etc/gitconfig is not under HOME, and
-# BATS_TEST_TMPDIR is unset while a file is being loaded, hence BATS_FILE_TMPDIR.
-# GIT_AUTHOR_* and GIT_COMMITTER_* are deliberately not set, since git prefers them
-# over any `-c user.name`, which submit-step asserts comes from the package's .info.
-# What this cannot reach is GIT_CONFIG_PARAMETERS and friends, which the caller's
-# environment may already hold.
+# The tests make their own repositories, so the caller's environment must not reach
+# them: commit signing and hooks, a signing key on a hardware token, a ~/.ssh/config
+# with a ProxyCommand, a ~/.netrc. A throwaway HOME and config directory cover all of
+# it at once. GIT_CONFIG_NOSYSTEM covers /etc/gitconfig, which is not under HOME;
+# BATS_FILE_TMPDIR rather than BATS_TEST_TMPDIR, which is unset while a test file is
+# being loaded. GIT_AUTHOR_* and GIT_COMMITTER_* stay unset: git prefers them to any
+# `-c user.name`, which submit-step asserts comes from the package's .info.
+# GIT_CONFIG_PARAMETERS and friends are out of reach this way - the caller's
+# environment may already hold them.
 export HOME="$BATS_FILE_TMPDIR/home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME" "$XDG_CONFIG_HOME"
 
-# Not a version check: the function only exists in 1.7.0+, so reaching it already
-# proves more than the 1.5.0 the tests need. Its purpose is to silence bats' BW02
-# warning, emitted whenever `run` is given flags without a declared minimum - and
-# it is guarded because SBo's 1.5.0 has the features but not the declaration.
+# bats_require_minimum_version only exists from 1.7.0, so reaching it proves more than
+# the 1.5.0 the tests need. It is here to silence bats' BW02, emitted when `run` gets
+# flags without a declared minimum, and it is guarded because SBo's 1.5.0 has the
+# features but not the declaration.
 if declare -F bats_require_minimum_version >/dev/null; then
 	bats_require_minimum_version 1.5.0
 fi
@@ -56,9 +55,9 @@ run_step() { # <dir> <workflow> <job> <step> [VAR=VALUE ...]
 		"$dir/.github/workflows/$workflow" "$job" "$step"
 }
 
-# The stub commands, first on PATH, then a fixed system path: never the caller's,
-# which can reach a real gh or nvchecker - neither lives under /usr/bin here - when
-# a stub stops answering. <dir>/stub is for a package-specific override.
+# The stub commands first on PATH, then a fixed system path: never the caller's,
+# which on this machine finds a real gh and nvchecker outside /usr/bin.
+# <dir>/stub is for a package-specific override.
 with_stubs() { # <dir> ; prints the PATH value to use
 	printf '%s/stub:%s/stubs:%s/bin:/usr/bin:/bin:/usr/sbin:/sbin' \
 		"$1" "$BATS_TEST_DIRNAME" "$BATS_TEST_DIRNAME"

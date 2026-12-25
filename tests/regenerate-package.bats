@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# regenerate-package.sh: the two lines it rewrites, and the guards that catch it
-# failing to. A wget stub stands in for the source download.
+# regenerate-package.sh: the keys it owns in each file, and the guards that catch them
+# not landing. A wget stub stands in for the source download.
 
 load test_helper
 

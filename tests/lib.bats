@@ -27,7 +27,7 @@ setup() {
 @test "extract_version takes capture group 1" {
 	[ "$(extract_version 'v1.5.3' '^v([0-9.]+)$')" = "1.5.3" ]
 	[ "$(extract_version 'libtraceevent-1.8.7' '^libtraceevent-(1\.[0-8](\.[0-9]+)*)$')" = "1.8.7" ]
-	# a '/' in the regex used to break the sed this was written with
+	# a '/' in the regex needs no escaping
 	[ "$(extract_version 'a/b/1.2' '^a/b/([0-9.]+)$')" = "1.2" ]
 }
 
@@ -47,10 +47,10 @@ setup() {
 @test "info_get joins a value continued over lines" {
 	info="$BATS_TEST_DIRNAME/fixtures/clusterssh.info"
 	value="$(info_get "$info" REQUIRES)"
-	# Every name is there...
+	# All twelve names arrive, the last one from the final line of the value.
 	[ "$(printf '%s' "$value" | wc -w)" -eq 12 ]
 	[[ "$value" == *perl-X11-Protocol-Other ]]
-	# ...and the continuation's indentation survived, as the shell would leave it.
+	# The indentation the continuation left between two of them is still there.
 	[[ "$value" == *"perl-CPAN-Changes             perl-tk"* ]]
 	# The keys on the far side of the continuation are still read.
 	[ "$(info_get "$info" VERSION)" = "4.19" ]

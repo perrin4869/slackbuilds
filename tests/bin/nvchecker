@@ -1,8 +1,8 @@
 #!/bin/bash
 # Test stand-in for nvchecker: records the config and writes a version into the
-# newver file it names. What the scripts do with the result is the point.
-# $NVCHECKER_STUB_VERSION is what a page scrape yields; a config that reads tags needs a tag,
-# and $NVCHECKER_STUB_TAG is what those get, falling back to $NVCHECKER_STUB_VERSION.
+# newver file it names. $NVCHECKER_STUB_VERSION is what a page scrape yields; a
+# config that reads tags needs a tag, so those get $NVCHECKER_STUB_TAG, falling back
+# to $NVCHECKER_STUB_VERSION.
 
 set -uo pipefail
 

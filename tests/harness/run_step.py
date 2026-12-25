@@ -15,8 +15,8 @@ The step's stderr goes to this harness's stderr, so a caller running it with
 `run --separate-stderr` finds it in $stderr. Its stdout is discarded: the two files
 are what the runner consumes from a step.
 
-The point is to exercise the shell a step actually runs, which is where the
-logic lives. It does not evaluate expressions, matrices or job dependencies.
+It runs the shell a step actually runs, which is where the logic lives. It does
+not evaluate expressions, matrices or job dependencies.
 
 Exits with the step's own status, so `run run_step ...` leaves it in $status.
 64 means the harness was called wrongly - no such job or step, no run: body - and
@@ -54,9 +54,9 @@ def main(argv):
 
     env = dict(os.environ)
 
-    # Anonymous files rather than a temp directory: the step still writes to a
-    # path ($GITHUB_OUTPUT, $GITHUB_STEP_SUMMARY), the kernel keeps it in memory,
-    # and the file objects close them on the way out.
+    # Anonymous files: the step still writes to a path ($GITHUB_OUTPUT,
+    # $GITHUB_STEP_SUMMARY), the kernel keeps it in memory, and the file objects
+    # close them on the way out.
     with (
         os.fdopen(os.memfd_create("output"), "w+b") as out,
         os.fdopen(os.memfd_create("summary"), "w+b") as summary,
