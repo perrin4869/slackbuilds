@@ -6,7 +6,7 @@ load test_helper
 
 setup() {
 	dir="$(repo_copy_full)"
-	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh"
+	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh_github.sh"
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
 	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 	# shellcheck disable=SC2155  # with_stubs only prints
