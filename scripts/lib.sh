@@ -29,7 +29,7 @@ load_package_conf() {
     local conf="$1"
     # shellcheck disable=SC2034 # some fields are read by the caller (CHECK_IMAGE)
     CATEGORY='' PRGNAM='' SOURCE='' TAG_REGEX='' NVCHECKER_REGEX='' \
-        STRATEGY=tarball DOWNLOAD_URL='' X86_64_ONLY=0 FROZEN=0 FROZEN_REASON='' \
+        STRATEGY=tarball DOWNLOAD_URL='' FROZEN=0 FROZEN_REASON='' \
         CHECK_IMAGE='' BASE_COMMIT=''
     # shellcheck disable=SC1090
     source "$conf"
@@ -117,8 +117,13 @@ upstream_version() {
 # or a missing group needs no escaping.
 extract_version() {
     local tag="$1" regex="$2"
+    # A tag the regex does not match is one we do not track, and nothing comes back.
     [[ "$tag" =~ $regex ]] || return 0
-    printf '%s\n' "${BASH_REMATCH[1]:-}"
+    # A regex that matches without a group is a broken conf: returning nothing would
+    # leave the package reported and never proposed.
+    [ "${#BASH_REMATCH[@]}" -gt 1 ] ||
+        die "TAG_REGEX '$regex' has no capture group for '$tag'"
+    printf '%s\n' "${BASH_REMATCH[1]}"
 }
 
 # --- hosts with a tag API ---------------------------------------------

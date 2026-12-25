@@ -31,9 +31,15 @@ setup() {
 	[ "$(extract_version 'a/b/1.2' '^a/b/([0-9.]+)$')" = "1.2" ]
 }
 
-@test "extract_version returns nothing when it cannot extract" {
+@test "extract_version returns nothing for a tag it does not track" {
 	[ -z "$(extract_version 'nonsense' '^v([0-9.]+)$')" ]
-	[ -z "$(extract_version 'v1.5.3' '^v[0-9.]+$')" ]
+	[ -z "$(extract_version 'v1.5.3-rc1' '^v([0-9.]+)$')" ]
+}
+
+@test "extract_version refuses a regex with no capture group" {
+	run --separate-stderr extract_version 'v1.5.3' '^v[0-9.]+$'
+	[ "$status" -ne 0 ]
+	[[ "$stderr" == *"no capture group"* ]]
 }
 
 @test "info_get reads a quoted value, or nothing" {

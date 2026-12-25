@@ -94,7 +94,6 @@ Copy `sbo/<category>/<prgnam>/` from upstream, then add
 | `TAG_REGEX` | Anchored ERE matched against each tag; capture group 1 is the version. Filters out test tags, backports and the like. |
 | `DOWNLOAD_URL` | Source URL with `%VERSION%`. |
 | `STRATEGY` | `tarball` (default) or `rust` (regenerates the crate list). |
-| `X86_64_ONLY=1` | Writes `DOWNLOAD_x86_64` instead of `DOWNLOAD`. |
 | `CHECK_IMAGE` | Image variant for `check.yml` (`rust-opt`, `google-go-lang`). |
 | `NVCHECKER_REGEX` | Set when the host has no tag list to read - `wofi`'s hg.sr.ht serves no `/json-tags`. The page below is scraped and this regex's capture group is the version. |
 | `FROZEN=1`, `FROZEN_REASON` | Never opens a PR; the run summary still reports how far behind it is. |

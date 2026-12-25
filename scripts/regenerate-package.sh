@@ -25,6 +25,11 @@ src_pkg_dir="${upstream_dir}/${CATEGORY}/${PRGNAM}"
 [ -f "$src_pkg_dir/${PRGNAM}.info" ] || die "missing ${PRGNAM}.info in $src_pkg_dir"
 [ -f "$src_pkg_dir/${PRGNAM}.SlackBuild" ] || die "missing ${PRGNAM}.SlackBuild in $src_pkg_dir"
 
+# Everything temporary this script makes, gone however it ends.
+workdir=""
+source=""
+trap '[ -z "$workdir" ] || rm -rf "$workdir"; [ -z "$source" ] || rm -f "$source"' EXIT
+
 mkdir -p "$out_dir"
 
 # Upstream's SlackBuild verbatim apart from VERSION and BUILD.
@@ -43,6 +48,21 @@ if ! grep -qxF "BUILD=\${BUILD:-1}" "$out_dir/${PRGNAM}.SlackBuild"; then
     die "$PRGNAM: couldn't reset BUILD to 1 in ${PRGNAM}.SlackBuild"
 fi
 
+# Which pair the tarball belongs on is upstream's .info to say: DOWNLOAD=UNSUPPORTED
+# means x86-64 only, an empty DOWNLOAD_x86_64 means one tarball for both. Two
+# different tarballs cannot come from one DOWNLOAD_URL, so that is refused.
+plain_download="$(info_get "$src_pkg_dir/${PRGNAM}.info" DOWNLOAD)"
+x86_download="$(info_get "$src_pkg_dir/${PRGNAM}.info" DOWNLOAD_x86_64)"
+if [ "$plain_download" = UNSUPPORTED ]; then
+    x86_64_only=1
+elif [ -z "$plain_download" ]; then
+    die "$PRGNAM: upstream's .info has no DOWNLOAD"
+elif [ -n "$x86_download" ]; then
+    die "$PRGNAM: upstream has a separate x86_64 tarball, which one DOWNLOAD_URL cannot keep"
+else
+    x86_64_only=0
+fi
+
 url="${DOWNLOAD_URL//%VERSION%/$version}"
 # Without the placeholder every version downloads the same tarball, and the new
 # VERSION would be written over the old one's DOWNLOAD and MD5SUM.
@@ -50,12 +70,19 @@ url="${DOWNLOAD_URL//%VERSION%/$version}"
 
 # The keys this script owns: VERSION, plus whichever download and md5 pairs the
 # strategy works out. Everything else upstream wrote is carried over below.
+source="$(mktemp)"
 case "$STRATEGY" in
     tarball)
         log "downloading $url"
-        md5="$(wget -q -O - "$url" | md5sum | cut -d' ' -f1)" || die "$PRGNAM: failed to download $url"
+        wget -q -O "$source" "$url" || die "$PRGNAM: failed to download $url"
+        # A mirror answering 200 with its own error page would otherwise be hashed as if
+        # it were the tarball.
+        [ -s "$source" ] || die "$PRGNAM: $url downloaded nothing"
+        [ "$(head -c 1 "$source")" != '<' ] ||
+            die "$PRGNAM: $url served a web page, not the tarball"
+        md5="$(md5sum "$source" | cut -d' ' -f1)"
 
-        if [ "$X86_64_ONLY" = 1 ]; then
+        if [ "$x86_64_only" = 1 ]; then
             downloads="$(printf 'DOWNLOAD="UNSUPPORTED"\nMD5SUM=""\nDOWNLOAD_x86_64="%s"\nMD5SUM_x86_64="%s"' \
                 "$url" "$md5")"
         else
@@ -66,10 +93,9 @@ case "$STRATEGY" in
 
     rust)
         workdir="$(mktemp -d)"
-        trap 'rm -rf "$workdir"' EXIT
         downloads="$(
             cd "$workdir" || die "$PRGNAM: could not enter $workdir"
-            URL="$url" X86_64_ONLY="$X86_64_ONLY" bash "$SCRIPT_DIR/rust-info.sh"
+            URL="$url" X86_64_ONLY="$x86_64_only" bash "$SCRIPT_DIR/rust-info.sh"
         )"
         ;;
 

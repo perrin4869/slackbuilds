@@ -156,7 +156,10 @@ jobs:
           rsync -a --checksum --delete "$pkg_dir/" "upstream/${CATEGORY}/${PRGNAM}/"
 
           branch="${PRGNAM}/${version}"
-          fork_url="https://x-access-token:${SUBMIT_TOKEN}@github.com/${SBO_FORK}.git"
+          fork_url="https://github.com/${SBO_FORK}.git"
+          # The token travels in a header: in the URL it would be written into
+          # .git/config and echoed by any push failure.
+          auth=(-c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SUBMIT_TOKEN" | base64 | tr -d '\n')")
           (
             cd upstream
             git switch --quiet -c "$branch"
@@ -168,15 +171,15 @@ jobs:
             # The lease needs an explicit expected value: this clone never
             # fetches the fork, so git has no remote-tracking ref to compare
             # against and rejects the push as stale info.
-            refs="$(git ls-remote fork "refs/heads/${branch}")" \
+            refs="$(git "${auth[@]}" ls-remote fork "refs/heads/${branch}")" \
               || die "$PRGNAM: could not ask the fork about $branch"
             remote_sha="$(printf '%s\n' "$refs" | cut -f1)"
             if [ -n "$remote_sha" ]; then
-              git push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
+              git "${auth[@]}" push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
                 fork "HEAD:refs/heads/${branch}" ||
                 die "$PRGNAM: could not push $branch to the fork"
             else
-              git push --quiet fork "HEAD:refs/heads/${branch}" ||
+              git "${auth[@]}" push --quiet fork "HEAD:refs/heads/${branch}" ||
                 die "$PRGNAM: could not push $branch to the fork"
             fi
           )

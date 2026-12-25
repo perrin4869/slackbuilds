@@ -96,16 +96,26 @@ STUB
 	grep -qF 'MAINTAINER="Julian Grinblat"' "$dir/out/yq.info"
 }
 
-@test "X86_64_ONLY puts the tarball on the x86_64 pair" {
+@test "an x86_64-only package upstream keeps its pair" {
 	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
 		>"$dir/upstream/system/yq/yq.SlackBuild"
-	echo "X86_64_ONLY=1" >>"$dir/packages/yq.conf"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-x86_64-only.info" "$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
 	[ "$status" -eq 0 ]
-	grep -qF 'DOWNLOAD="UNSUPPORTED"' "$dir/out/yq.info"
-	grep -qF 'MD5SUM=""' "$dir/out/yq.info"
-	grep -qF 'DOWNLOAD_x86_64="https://example.invalid/payload-2.0.0.tar.gz"' "$dir/out/yq.info"
-	grep -qF "MD5SUM_x86_64=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+	grep -qxF 'DOWNLOAD="UNSUPPORTED"' "$dir/out/yq.info"
+	grep -qxF 'MD5SUM=""' "$dir/out/yq.info"
+	grep -qxF 'DOWNLOAD_x86_64="https://example.invalid/payload-2.0.0.tar.gz"' "$dir/out/yq.info"
+	grep -qxF "MD5SUM_x86_64=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+}
+
+@test "a separate x86_64 tarball upstream is refused" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	sed -i 's|^DOWNLOAD_x86_64=.*|DOWNLOAD_x86_64="https://example.invalid/other-amd64.tar.gz"|' \
+		"$dir/upstream/system/yq/yq.info"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"separate x86_64 tarball"* ]]
 }
 
 @test "an owned key missing from upstream's .info fails the run" {

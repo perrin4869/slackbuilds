@@ -3,9 +3,10 @@
 # with them - non-zero for an HTTP error.
 #
 # $GH_STUB_INFO is the body of a 200, the package's .info as it stands upstream, and
-# $GH_STUB_STATUS picks it: 200, 404, or anything else for a 401. $GH_STUB_OPEN_PRS
-# is what `gh pr list` returns and $GH_STUB_PENDING_INFO what a pending submission
-# holds.
+# $GH_STUB_STATUS picks it: 200, 404, or anything else for a 401. `gh pr list` is
+# answered twice: $GH_STUB_OPEN_PRS counts for `--json number --jq length`, and
+# $GH_STUB_OPEN_PR_URL is what `--json url` returns. $GH_STUB_PENDING_INFO is what a
+# pending submission holds.
 
 set -uo pipefail
 
@@ -23,6 +24,7 @@ case "$*" in
                 ;;
         esac
         ;;
+    *"pr list"*"--json url"*) printf '%s\n' "${GH_STUB_OPEN_PR_URL:-}" ;;
     *"pr list"*) printf '%s\n' "${GH_STUB_OPEN_PRS:-0}" ;;
     *ref=update*) printf '%s\n' "${GH_STUB_PENDING_INFO:-}" ;;
 esac

@@ -1,8 +1,9 @@
 #!/bin/bash
-# Stand-in for wget: prints the payload named by $WGET_STUB_PAYLOAD, which is what a
-# source download would have written to stdout. Every invocation's arguments are
-# appended to $WGET_STUB_LOG; $WGET_STUB_FAIL fails the download with that message,
-# so a test can drive the failure path without a network.
+# Stand-in for wget: serves the payload named by $WGET_STUB_PAYLOAD, which is what a
+# source download would have handed over - to a file when the caller passes -O, to
+# stdout otherwise. Every invocation's arguments are appended to $WGET_STUB_LOG;
+# $WGET_STUB_FAIL fails the download with that message, so a test can drive the
+# failure path without a network.
 
 set -uo pipefail
 
@@ -20,4 +21,16 @@ if [ -z "${WGET_STUB_PAYLOAD:-}" ] || [ ! -f "$WGET_STUB_PAYLOAD" ]; then
     exit 2
 fi
 
-cat "$WGET_STUB_PAYLOAD"
+out=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -O) out="${2:-}" ;;
+    esac
+    shift
+done
+
+if [ -n "$out" ]; then
+    cp "$WGET_STUB_PAYLOAD" "$out"
+else
+    cat "$WGET_STUB_PAYLOAD"
+fi
