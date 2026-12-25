@@ -2,7 +2,7 @@
 # Stand-in for gh. $GH_STUB names a file defining gh_stub(), which prints the
 # answer and returns its status; the real gh exits non-zero for HTTP errors and so
 # must the scenario. That path is the only variable read here: the answers come
-# from whatever the scenario reads, listed at the top of tests/scenarios/gh_github.sh.
+# from whatever the scenario reads, listed at the top of tests/scenarios/gh_slackbuilds.sh.
 
 set -uo pipefail
 
