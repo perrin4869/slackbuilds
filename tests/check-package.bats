@@ -8,8 +8,8 @@ setup() {
 	dir="$(repo_copy_full)"
 	# The scenario the gh stub sources: 200 answers with the upstream .info body,
 	# 404 and 401 fail the way the real gh does.
-	export UPSTREAM_INFO='PRGNAM="yq"
-VERSION="4.53.6"'
+	# shellcheck disable=SC2155  # a fixture, not a command that can fail
+	export UPSTREAM_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 }
 
 # The verdict comes on stdout, diagnostics on stderr.
@@ -61,8 +61,7 @@ check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 }
 
 @test "upstream ahead of this repo is a version to reach" {
-	UPSTREAM_INFO='PRGNAM="yq"
-VERSION="4.60.0"'
+	UPSTREAM_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.60.0.info")"
 	run --separate-stderr check 4.53.6 4.54.3 0
 	[ "$output" = NEEDS_UPDATE ]
 	[[ "$stderr" == *"upstream is at 4.60.0"* ]]
@@ -81,13 +80,13 @@ VERSION="4.60.0"'
 }
 
 @test "a version already proposed on the open PR is PENDING" {
-	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 PENDING_INFO='PRGNAM="yq"
-VERSION="4.54.3"'
+	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 \
+		PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.3.info")"
 	[ "$output" = PENDING ]
 }
 
 @test "an older version on the open PR is not" {
-	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 PENDING_INFO='PRGNAM="yq"
-VERSION="4.54.0"'
+	run --separate-stderr check 4.53.6 4.54.3 0 OPEN_PRS=1 \
+		PENDING_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.54.0.info")"
 	[ "$output" = NEEDS_UPDATE ]
 }

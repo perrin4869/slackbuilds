@@ -37,33 +37,22 @@ setup() {
 }
 
 @test "info_get reads a quoted value, or nothing" {
-	printf 'PRGNAM="yq"\nVERSION="4.53.6"\nDOWNLOAD="x"\nMD5SUM="y"\n' >"$BATS_TEST_TMPDIR/ok.info"
-	[ "$(info_get "$BATS_TEST_TMPDIR/ok.info" VERSION)" = "4.53.6" ]
-	[ -z "$(info_get "$BATS_TEST_TMPDIR/ok.info" REQUIRES)" ]
-
-	printf 'VERSION=4.53.6\n' >"$BATS_TEST_TMPDIR/bare.info"
-	[ -z "$(info_get "$BATS_TEST_TMPDIR/bare.info" VERSION)" ]
-
-	printf 'VERSION="4.53.6" \n' >"$BATS_TEST_TMPDIR/spaced.info"
-	[ -z "$(info_get "$BATS_TEST_TMPDIR/spaced.info" VERSION)" ]
+	fixtures="$BATS_TEST_DIRNAME/fixtures"
+	[ "$(info_get "$fixtures/yq.info" VERSION)" = "4.53.6" ]
+	[ -z "$(info_get "$fixtures/yq.info" NOT_A_KEY)" ]
+	[ -z "$(info_get "$fixtures/unquoted.info" VERSION)" ]
+	[ -z "$(info_get "$fixtures/spaced.info" VERSION)" ]
 }
 
 @test "info_get joins a value continued over lines" {
-	cat >"$BATS_TEST_TMPDIR/cont.info" <<'INFO'
-PRGNAM="ClusterSSH"
-VERSION="4.19"
-REQUIRES="perl-Try-Tiny perl-File-Which \
-            perl-tk perl-Test-Trap \
-            perl-Sort-Naturally"
-MAINTAINER="Michel A. Begue"
-INFO
+	info="$BATS_TEST_DIRNAME/fixtures/clusterssh.info"
 	# The shell drops the backslash with the newline and keeps the indentation, so
 	# the value carries runs of spaces; compare it as words.
-	read -r -a deps <<<"$(info_get "$BATS_TEST_TMPDIR/cont.info" REQUIRES)"
-	[ "${deps[*]}" = "perl-Try-Tiny perl-File-Which perl-tk perl-Test-Trap perl-Sort-Naturally" ]
+	read -r -a deps <<<"$(info_get "$info" REQUIRES)"
+	[ "${deps[*]}" = "perl-Try-Tiny perl-File-Which perl-Test-Pod perl-Test-Pod-Coverage perl-CPAN-Changes perl-tk perl-Test-Trap perl-Exception-Class perl-Readonly perl-Sort-Naturally perl-Test-PerlTidy perl-X11-Protocol-Other" ]
 	# The keys on the far side of the continuation are still read.
-	[ "$(info_get "$BATS_TEST_TMPDIR/cont.info" VERSION)" = "4.19" ]
-	[ "$(info_get "$BATS_TEST_TMPDIR/cont.info" MAINTAINER)" = "Michel A. Begue" ]
+	[ "$(info_get "$info" VERSION)" = "4.19" ]
+	[ "$(info_get "$info" MAINTAINER)" = "Michel A. Begue" ]
 }
 
 @test "provider_of maps the hosts with a tag API" {

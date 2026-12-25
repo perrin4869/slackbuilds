@@ -6,8 +6,8 @@ load test_helper
 setup() {
 	dir="$(repo_copy_full)"
 	# the gh stub answers the upstream .info lookup from UPSTREAM_INFO
-	export UPSTREAM_INFO='PRGNAM="yq"
-VERSION="4.53.6"'
+	# shellcheck disable=SC2155  # a fixture, not a command that can fail
+	export UPSTREAM_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
 	export GH_STUB="$BATS_TEST_DIRNAME/scenarios/gh.sh"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs "$dir")"

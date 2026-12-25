@@ -9,8 +9,7 @@ setup() {
 	mkdir -p "$dir"
 	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" "$dir/"
 	mkdir -p "$dir/upstream/system/yq" "$dir/out"
-	printf 'PRGNAM="yq"\nVERSION="1.0.0"\nHOMEPAGE="https://example.invalid"\nREQUIRES=""\nMAINTAINER="m"\nEMAIL="e"\nDOWNLOAD="x"\nMD5SUM="y"\n' \
-		>"$dir/upstream/system/yq/yq.info"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
 	# regenerate downloads the source and hashes it; the wget stub serves this.
 	printf 'tarball payload\n' >"$dir/payload"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload"|' "$dir/packages/yq.conf"
@@ -62,8 +61,8 @@ regenerate() { # [VAR=VALUE ...]
 @test "a DOWNLOAD spanning lines is replaced whole" {
 	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
 		>"$dir/upstream/system/yq/yq.SlackBuild"
-	printf 'PRGNAM="yq"\nVERSION="1.0.0"\nHOMEPAGE="h"\nDOWNLOAD="x \\\n         https://example.invalid/mirror"\nMD5SUM="y"\nREQUIRES=""\nMAINTAINER="m"\nEMAIL="e"\n' \
-		>"$dir/upstream/system/yq/yq.info"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-continued-download.info" \
+		"$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
 	[ "$status" -eq 0 ]
 	grep -qF 'DOWNLOAD="https://example.invalid/payload"' "$dir/out/yq.info"
