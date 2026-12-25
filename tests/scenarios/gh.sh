@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # Sourced by tests/stubs/gh, never executed.
-# Scenario for tests/stubs/gh: what GitHub answers. $GH_STUB_INFO is the body of
-# a 200 - the package's .info as it stands upstream - and $GH_STUB_STATUS picks
-# it: 200, 404, or anything else for a 401. $GH_STUB_OPEN_PRS is what `gh pr list` returns
-# and $GH_STUB_PENDING_INFO what a pending submission holds.
+# Scenario for tests/stubs/gh: what GitHub answers. $GH_STUB_INFO is the body of a
+# 200 - the package's .info as it stands upstream - and $GH_STUB_STATUS picks it:
+# 200, 404, or anything else for a 401. $GH_STUB_OPEN_PRS is what `gh pr list`
+# returns and $GH_STUB_PENDING_INFO what a pending submission holds.
 gh_stub() {
     case "$*" in
         *--include*)

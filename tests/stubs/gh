@@ -1,8 +1,8 @@
 #!/bin/bash
 # Stand-in for gh. $GH_STUB names a file defining gh_stub(), which prints the
-# answer and returns its status; the real gh exits non-zero for HTTP errors and
-# so must the scenario. What that scenario answers from - $GH_STUB_INFO,
-# $GH_STUB_STATUS, $GH_STUB_OPEN_PRS, $GH_STUB_PENDING_INFO - is its own business.
+# answer and returns its status; the real gh exits non-zero for HTTP errors and so
+# must the scenario. That path is the only variable read here: the answers come from
+# whatever the scenario reads, listed at the top of tests/scenarios/gh.sh.
 
 set -uo pipefail
 
