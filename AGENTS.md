@@ -13,7 +13,8 @@ verify a change without GitHub, and the traps that have already caught us.
   layout. Written by the pipeline, not by hand, except for deliberate fixes.
 - `scripts/` - the shell the workflows run: `lib.sh` (shared helpers),
   `check-package.sh` (verdicts), `resolve-version.sh`, `nvchecker-version.sh`,
-  `regenerate-package.sh`, `check-build.sh`, and vendored `rust-info.sh`, which
+  `regenerate-package.sh`, `check-build.sh`, `info.awk` (what an `.info` entry is,
+  and how a value continued over lines joins), and vendored `rust-info.sh`, which
   here prints the download block rather than a whole `.info`.
 - `.github/workflows/` - `webhook.yml` and `poll.yml` detect, `update-pr.yml`
   opens the PR here, `submit.yml` pushes it upstream, `sync-newreleases.yml`

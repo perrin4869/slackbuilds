@@ -40,6 +40,9 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
   carried over.
 - `scripts/rust-info.sh` - prints the `DOWNLOAD`/`MD5SUM` block for a Rust package,
   crate list and checksums included.
+- `scripts/info.awk` - the one definition of an `.info` entry, with continuations
+  joined: `-v get=KEY` prints a value, `-v rewrite=1` replaces the entries named in
+  `$INFO_FRAGMENT` in place.
 - `scripts/check-build.sh` - what `check.yml` runs inside the check image:
   sbolint, build, sbopkglint.
 - `tests/` - [bats-core](https://github.com/bats-core/bats-core) tests, run by

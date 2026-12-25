@@ -45,35 +45,30 @@ fi
 
 url="${DOWNLOAD_URL//%VERSION%/$version}"
 
-# The keys this script owns, as an .info fragment: VERSION, plus whichever download
-# and md5 pairs the strategy produces. Everything else upstream wrote is carried
-# over below.
-fragment="$(mktemp)"
-trap 'rm -f "$fragment"' EXIT
-printf 'VERSION="%s"\n' "$version" > "$fragment"
-
+# The keys this script owns: VERSION, plus whichever download and md5 pairs the
+# strategy works out. Everything else upstream wrote is carried over below.
 case "$STRATEGY" in
     tarball)
         log "downloading $url"
         md5="$(wget -q -O - "$url" | md5sum | cut -d' ' -f1)" || die "$PRGNAM: failed to download $url"
 
         if [ "$X86_64_ONLY" = 1 ]; then
-            printf 'DOWNLOAD="UNSUPPORTED"\nMD5SUM=""\n' >> "$fragment"
-            printf 'DOWNLOAD_x86_64="%s"\nMD5SUM_x86_64="%s"\n' "$url" "$md5" >> "$fragment"
+            downloads="$(printf 'DOWNLOAD="UNSUPPORTED"\nMD5SUM=""\nDOWNLOAD_x86_64="%s"\nMD5SUM_x86_64="%s"' \
+                "$url" "$md5")"
         else
-            printf 'DOWNLOAD="%s"\nMD5SUM="%s"\n' "$url" "$md5" >> "$fragment"
-            printf 'DOWNLOAD_x86_64=""\nMD5SUM_x86_64=""\n' >> "$fragment"
+            downloads="$(printf 'DOWNLOAD="%s"\nMD5SUM="%s"\nDOWNLOAD_x86_64=""\nMD5SUM_x86_64=""' \
+                "$url" "$md5")"
         fi
         ;;
 
     rust)
         workdir="$(mktemp -d)"
-        trap 'rm -rf "$workdir"; rm -f "$fragment"' EXIT
-        (
+        trap 'rm -rf "$workdir"' EXIT
+        downloads="$(
             cd "$workdir" || die "$PRGNAM: could not enter $workdir"
             PRGNAM="$PRGNAM" VERSION="$version" URL="$url" X86_64_ONLY="$X86_64_ONLY" \
                 bash "$SCRIPT_DIR/rust-info.sh"
-        ) >> "$fragment"
+        )"
         ;;
 
     *)
@@ -81,32 +76,12 @@ case "$STRATEGY" in
         ;;
 esac
 
-# Upstream's .info verbatim apart from the keys in the fragment - the same treatment
-# the SlackBuild gets - so a key SBo adds later is carried over instead of dropped.
-# Each owned key's block goes, however many lines its value takes.
-awk '
-    FNR == NR {
-        if (collecting) { value[key] = value[key] "\n" $0; if ($0 !~ /\\$/) collecting = 0; next }
-        if (match($0, /^[A-Za-z0-9_]+=/)) {
-            key = substr($0, 1, RLENGTH - 1)
-            value[key] = $0
-            if ($0 ~ /\\$/) collecting = 1
-        }
-        next
-    }
-    skipping { if ($0 !~ /\\$/) skipping = 0; next }
-    match($0, /^[A-Za-z0-9_]+=/) {
-        key = substr($0, 1, RLENGTH - 1)
-        if (key in value) {
-            print value[key]
-            used[key] = 1
-            if ($0 ~ /\\$/) skipping = 1
-            next
-        }
-    }
-    { print }
-    END { for (key in value) if (!(key in used)) { print "missing in .info: " key > "/dev/stderr"; exit 3 } }
-' "$fragment" "$src_pkg_dir/${PRGNAM}.info" > "$out_dir/${PRGNAM}.info" ||
+# Upstream's .info verbatim apart from the keys above - the same treatment the
+# SlackBuild gets - so a key SBo adds later is carried over instead of dropped.
+# The fragment goes in through the environment, which does not eat backslashes.
+INFO_FRAGMENT="VERSION=\"$version\"
+$downloads" awk -v rewrite=1 -f "$SCRIPT_DIR/info.awk" \
+    "$src_pkg_dir/${PRGNAM}.info" > "$out_dir/${PRGNAM}.info" ||
     die "$PRGNAM: couldn't rewrite ${PRGNAM}.info from the generated fragment"
 
 grep -qF "VERSION=\"$version\"" "$out_dir/${PRGNAM}.info" ||
