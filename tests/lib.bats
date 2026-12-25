@@ -81,10 +81,8 @@ setup() {
 }
 
 @test "build_of reads the number out of BUILD=\${BUILD:-N}" {
-	printf '#!/bin/bash\nBUILD=${BUILD:-7}\n' >"$BATS_TEST_TMPDIR/with"
-	[ "$(build_of "$BATS_TEST_TMPDIR/with")" = 7 ]
-
-	printf '#!/bin/bash\nBUILD=7\n' >"$BATS_TEST_TMPDIR/literal"
-	run build_of "$BATS_TEST_TMPDIR/literal"
+	fixtures="$BATS_TEST_DIRNAME/fixtures"
+	[ "$(build_of "$fixtures/build-default.SlackBuild")" = 7 ]
+	run build_of "$fixtures/build-literal.SlackBuild"
 	[ "$status" -eq 1 ]
 }
