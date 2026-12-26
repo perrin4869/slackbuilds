@@ -24,7 +24,8 @@ gen() { # <version> [VAR=VALUE ...]
 	local version="$1"
 	shift
 	run_step "$dir" update-pr.yml open-pr gen \
-		PRGNAM=yq CATEGORY=system VERSION="$version" SBO_FORK=owner/sbo "$@"
+		PRGNAM=yq CATEGORY=system VERSION="$version" SBO_FORK=owner/sbo \
+		RUNNER_TEMP="$BATS_TEST_TMPDIR" "$@"
 }
 
 @test "a release newer than upstream's is regenerated, and BASE_COMMIT recorded" {
