@@ -30,7 +30,7 @@ if declare -F bats_require_minimum_version >/dev/null; then
 fi
 
 # A throwaway copy of everything the workflow steps and scripts read.
-repo_copy_full() {
+repo_copy() {
 	local dir="$BATS_TEST_TMPDIR/copy"
 	mkdir -p "$dir"
 	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" \
@@ -38,13 +38,13 @@ repo_copy_full() {
 	printf '%s\n' "$dir"
 }
 
-# One field of run_step.py's output: output or summary.
+# One field of run_step.py's report: outputs or summary.
 section() { # <name>
 	jq -r ".$1"
 }
 
 # One name out of a $GITHUB_OUTPUT body, which the runner gives as a file of
-# NAME=value lines: `section output | output_of matrix`.
+# NAME=value lines: `section outputs | output_of matrix`.
 output_of() { # <name>
 	sed -n "s/^$1=//p"
 }
@@ -60,8 +60,6 @@ run_step() { # <dir> <workflow> <job> <step> [VAR=VALUE ...]
 
 # The stub commands first on PATH, then a fixed system path: never the caller's,
 # which on this machine finds a real gh and nvchecker outside /usr/bin.
-# <dir>/stub is for a package-specific override.
-with_stubs() { # <dir> ; prints the PATH value to use
-	printf '%s/stub:%s/stubs:%s/bin:/usr/bin:/bin:/usr/sbin:/sbin' \
-		"$1" "$BATS_TEST_DIRNAME" "$BATS_TEST_DIRNAME"
+with_stubs() { # prints the PATH value to use
+	printf '%s/stubs:/usr/bin:/bin:/usr/sbin:/sbin' "$BATS_TEST_DIRNAME"
 }

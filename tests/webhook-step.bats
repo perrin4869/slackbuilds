@@ -5,11 +5,11 @@
 load test_helper
 
 setup() {
-	dir="$(repo_copy_full)"
+	dir="$(repo_copy)"
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
-	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
+	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.53.6.info")"
 	# shellcheck disable=SC2155  # with_stubs only prints
-	export PATH="$(with_stubs "$dir")"
+	export PATH="$(with_stubs)"
 }
 
 # The harness exits with the step's status, so `run webhook` leaves it in $status.
@@ -26,7 +26,7 @@ webhook() { # <project> <version>
 	run --separate-stderr webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Exactly one entry, and it carries these fields.
-	printf '%s\n' "$output" | section output | output_of matrix |
+	printf '%s\n' "$output" | section outputs | output_of matrix |
 		jq -e 'length == 1 and contains([{prgnam: "yq", category: "system", version: "9999.0.0"}])' >/dev/null
 	[[ "$(printf '%s\n' "$output" | section summary)" == *NEEDS_UPDATE* ]]
 }
@@ -35,7 +35,7 @@ webhook() { # <project> <version>
 	run --separate-stderr webhook mikefarah/yq bogus-tag
 	[ "$status" -eq 0 ]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
-	printf '%s\n' "$output" | section output | output_of matrix | jq -e 'length == 0' >/dev/null
+	printf '%s\n' "$output" | section outputs | output_of matrix | jq -e 'length == 0' >/dev/null
 }
 
 @test "a project no conf claims fails the run" {
@@ -54,6 +54,6 @@ webhook() { # <project> <version>
 	run --separate-stderr webhook mikefarah/yq v9999.0.0
 	[ "$status" -eq 0 ]
 	# Both, in either order: entries follow packages/*.conf, which is not the claim.
-	printf '%s\n' "$output" | section output | output_of matrix |
+	printf '%s\n' "$output" | section outputs | output_of matrix |
 		jq -e 'length == 2 and contains([{prgnam: "yq"}, {prgnam: "yq-variant"}])' >/dev/null
 }

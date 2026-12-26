@@ -6,12 +6,12 @@
 load test_helper
 
 setup() {
-	dir="$(repo_copy_full)"
+	dir="$(repo_copy)"
 	mkdir -p "$dir/upstream/system/yq"
 }
 
 # Our copy is at <our_version>/<our_build>, upstream at <up_version>/<up_build>.
-prepare() { # <our_version> <our_build> <up_version> <up_build>
+with_versions() { # <our_version> <our_build> <up_version> <up_build>
 	printf '#!/bin/bash\nVERSION=${VERSION:-%s}\nBUILD=${BUILD:-%s}\n' "$3" "$4" \
 		>"$dir/upstream/system/yq/yq.SlackBuild"
 	printf 'PRGNAM="yq"\nVERSION="%s"\nHOMEPAGE="h"\nREQUIRES=""\nMAINTAINER="Julian Grinblat"\nEMAIL="julian@dotcore.co.il"\nDOWNLOAD="u"\nMD5SUM="d"\n' \
@@ -32,13 +32,13 @@ prepare() { # <our_version> <our_build> <up_version> <up_build>
 # The harness exits with the step's status, so `run submit` leaves it in $status.
 submit() {
 	run_step "$dir" submit.yml submit submit \
-		PATH="$(with_stubs "$dir")" \
+		PATH="$(with_stubs)" \
 		GITHUB_REPOSITORY=owner/repo SUBMIT_TOKEN=x GITHUB_TOKEN=x \
 		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq
 }
 
 @test "a newer version is submitted" {
-	prepare 4.54.3 1 4.53.6 1
+	with_versions 4.54.3 1 4.53.6 1
 	run --separate-stderr submit
 	# the push is where it stops without a fork, which is as far as "submitted" goes
 	[ "$status" -eq 1 ]
@@ -46,14 +46,14 @@ submit() {
 }
 
 @test "a rebuild - same version, higher build - is submitted" {
-	prepare 4.53.6 2 4.53.6 1
+	with_versions 4.53.6 2 4.53.6 1
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"could not ask the fork"* ]]
 }
 
 @test "the same version and build fails the run" {
-	prepare 4.53.6 1 4.53.6 1
+	with_versions 4.53.6 1 4.53.6 1
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"bump VERSION or BUILD"* ]]
@@ -61,14 +61,14 @@ submit() {
 }
 
 @test "a build behind upstream's fails the run" {
-	prepare 4.53.6 1 4.53.6 3
+	with_versions 4.53.6 1 4.53.6 3
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[[ "$output" == *FAILED* ]]
 }
 
 @test "a package upstream does not have fails the run" {
-	prepare 4.53.6 1 4.53.6 1
+	with_versions 4.53.6 1 4.53.6 1
 	export GH_STUB_STATUS=404
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
@@ -77,7 +77,7 @@ submit() {
 }
 
 @test "the commit is authored by the package's maintainer" {
-	prepare 4.54.3 1 4.53.6 1
+	with_versions 4.54.3 1 4.53.6 1
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]
 	[ "$(git -C "$dir/upstream" log -1 --format='%an <%ae>')" = \
@@ -85,7 +85,7 @@ submit() {
 }
 
 @test "a package without MAINTAINER or EMAIL fails instead of committing" {
-	prepare 4.54.3 1 4.53.6 1
+	with_versions 4.54.3 1 4.53.6 1
 	sed -i '/^MAINTAINER=/d' "$dir/sbo/system/yq/yq.info"
 	run --separate-stderr submit
 	[ "$status" -eq 1 ]

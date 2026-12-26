@@ -17,7 +17,11 @@ setup() {
 	export WGET_STUB_PAYLOAD="$dir/payload"
 	export WGET_STUB_LOG="$dir/wget.calls"
 	# shellcheck disable=SC2155  # with_stubs only prints
-	export PATH="$(with_stubs "$dir")"
+	export PATH="$(with_stubs)"
+}
+
+md5_of() { # <file> ; the checksum the .info should carry
+	md5sum "$1" | cut -d' ' -f1
 }
 
 regenerate() { # [VAR=VALUE ...]
@@ -32,7 +36,7 @@ regenerate() { # [VAR=VALUE ...]
 	grep -qF 'VERSION=${VERSION:-2.0.0}' "$dir/out/yq.SlackBuild"
 	grep -qF 'BUILD=${BUILD:-1}' "$dir/out/yq.SlackBuild"
 	grep -qF 'VERSION="2.0.0"' "$dir/out/yq.info"
-	grep -qF "MD5SUM=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+	grep -qF "MD5SUM=\"$(md5_of "$dir/payload")\"" "$dir/out/yq.info"
 	# and that is the URL it went and fetched
 	[ "$(grep -c 'payload-2.0.0.tar.gz' "$dir/wget.calls")" -eq 1 ]
 }
@@ -105,7 +109,7 @@ STUB
 	grep -qxF 'DOWNLOAD="UNSUPPORTED"' "$dir/out/yq.info"
 	grep -qxF 'MD5SUM=""' "$dir/out/yq.info"
 	grep -qxF 'DOWNLOAD_x86_64="https://example.invalid/payload-2.0.0.tar.gz"' "$dir/out/yq.info"
-	grep -qxF "MD5SUM_x86_64=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$dir/out/yq.info"
+	grep -qxF "MD5SUM_x86_64=\"$(md5_of "$dir/payload")\"" "$dir/out/yq.info"
 }
 
 @test "a separate x86_64 tarball upstream is refused" {

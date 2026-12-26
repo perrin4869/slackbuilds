@@ -26,5 +26,5 @@ case "$*" in
         ;;
     *"pr list"*"--json url"*) printf '%s\n' "${GH_STUB_OPEN_PR_URL:-}" ;;
     *"pr list"*) printf '%s\n' "${GH_STUB_OPEN_PRS:-0}" ;;
-    *ref=update*) printf '%s\n' "${GH_STUB_PENDING_INFO:-}" ;;
+    *"?ref="*) printf '%s\n' "${GH_STUB_PENDING_INFO:-}" ;;
 esac

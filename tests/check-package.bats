@@ -4,18 +4,18 @@
 load test_helper
 
 setup() {
-	dir="$(repo_copy_full)"
+	dir="$(repo_copy)"
 	# What the gh stub answers with: the upstream .info body, and statuses that fail
 	# the way the real gh does.
 	# shellcheck disable=SC2155  # a fixture, not a command that can fail
-	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq.info")"
+	export GH_STUB_INFO="$(cat "$BATS_TEST_DIRNAME/fixtures/yq-4.53.6.info")"
 }
 
 # The verdict comes on stdout, diagnostics on stderr.
 check() { # <tracked> <candidate> <frozen> [VAR=VALUE ...]
 	local tracked="$1" candidate="$2" frozen="$3"
 	shift 3
-	env PATH="$(with_stubs "$dir")" "$@" \
+	env PATH="$(with_stubs)" "$@" \
 		"$dir/scripts/check-package.sh" system yq "$tracked" "$candidate" "$frozen" owner/repo
 }
 

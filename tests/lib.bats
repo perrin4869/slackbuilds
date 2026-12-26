@@ -43,11 +43,11 @@ setup() {
 }
 
 @test "info_get reads a quoted value, or nothing" {
-	fixtures="$BATS_TEST_DIRNAME/fixtures"
-	[ "$(info_get "$fixtures/yq.info" VERSION)" = "4.53.6" ]
-	[ -z "$(info_get "$fixtures/yq.info" NOT_A_KEY)" ]
-	[ -z "$(info_get "$fixtures/unquoted.info" VERSION)" ]
-	[ -z "$(info_get "$fixtures/spaced.info" VERSION)" ]
+	fixture_dir="$BATS_TEST_DIRNAME/fixtures"
+	[ "$(info_get "$fixture_dir/yq-4.53.6.info" VERSION)" = "4.53.6" ]
+	[ -z "$(info_get "$fixture_dir/yq-4.53.6.info" NOT_A_KEY)" ]
+	[ -z "$(info_get "$fixture_dir/unquoted.info" VERSION)" ]
+	[ -z "$(info_get "$fixture_dir/spaced.info" VERSION)" ]
 }
 
 @test "info_get joins a value continued over lines" {
@@ -87,8 +87,8 @@ setup() {
 }
 
 @test "build_of reads the number out of BUILD=\${BUILD:-N}" {
-	fixtures="$BATS_TEST_DIRNAME/fixtures"
-	[ "$(build_of "$fixtures/build-default.SlackBuild")" = 7 ]
-	run build_of "$fixtures/build-literal.SlackBuild"
+	fixture_dir="$BATS_TEST_DIRNAME/fixtures"
+	[ "$(build_of "$fixture_dir/build-default.SlackBuild")" = 7 ]
+	run build_of "$fixture_dir/build-literal.SlackBuild"
 	[ "$status" -eq 1 ]
 }

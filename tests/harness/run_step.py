@@ -8,7 +8,7 @@ what the runner would - `PACKAGE=yq python3 run_step.py ...` stands in for the
 env: block and for ${{ }} inputs. Prints one JSON object, which
 `tests/test_helper.bash` reads with its `section` helper:
 
-    {"output": "<what the step wrote to $GITHUB_OUTPUT>",
+    {"outputs": "<what the step wrote to $GITHUB_OUTPUT>",
      "summary": "<what it wrote to $GITHUB_STEP_SUMMARY>"}
 
 The step's stderr goes to this harness's stderr, so a caller running it with
@@ -83,7 +83,7 @@ def main(argv):
 
         print(
             json.dumps(
-                {"output": _written(out), "summary": _written(summary)},
+                {"outputs": _written(out), "summary": _written(summary)},
                 indent=2,
             )
         )

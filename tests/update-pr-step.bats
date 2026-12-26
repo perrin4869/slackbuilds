@@ -5,7 +5,7 @@
 load test_helper
 
 setup() {
-	dir="$(repo_copy_full)"
+	dir="$(repo_copy)"
 	mkdir -p "$dir/upstream/system/yq"
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
 	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-4}\n' \
@@ -17,7 +17,7 @@ setup() {
 	printf 'tarball payload\n' >"$dir/payload"
 	export WGET_STUB_PAYLOAD="$dir/payload"
 	# shellcheck disable=SC2155  # with_stubs only prints
-	export PATH="$(with_stubs "$dir")"
+	export PATH="$(with_stubs)"
 }
 
 gen() { # <version> [VAR=VALUE ...]
