@@ -16,6 +16,12 @@ setup() {
 	# regenerate downloads the source; the wget stub serves this one.
 	printf 'tarball payload\n' | gzip >"$dir/payload"
 	export WGET_STUB_PAYLOAD="$dir/payload"
+	export WGET_STUB_LOG="$dir/wget.calls"
+	# Our copy is the release before upstream's, as it is when a run writes the next
+	# one; the fixture above is what upstream ships.
+	sed -i 's/^VERSION=.*/VERSION="0.9.0"/' "$dir/sbo/system/yq/yq.info"
+	sed -i 's/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-0.9.0}/' \
+		"$dir/sbo/system/yq/yq.SlackBuild"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs)"
 }
@@ -36,15 +42,32 @@ gen() { # <version> [VAR=VALUE ...]
 	# what submit.yml re-checks before pushing
 	grep -qF "BASE_COMMIT=$(git -C "$dir/upstream" rev-parse HEAD)" \
 		"$dir/packages/yq.conf"
+	# the source was fetched, because this one was written rather than adopted
+	grep -qF 'yq-2.0.0.tar.gz' "$dir/wget.calls"
 }
 
-@test "upstream at or ahead of the release is adopted, not regenerated" {
+@test "a release upstream already has leaves its copy standing" {
 	run --separate-stderr gen 1.0.0
 	[ "$status" -eq 0 ]
-	[[ "$stderr" == *"adopting its copy instead of 1.0.0"* ]]
-	# upstream's copy, carried over whole: its BUILD is not reset
+	[[ "$stderr" == *"upstream is already at 1.0.0"* ]]
+	# upstream's files, whole: its BUILD, and its download block rather than a
+	# rewritten one
 	grep -qxF 'VERSION="1.0.0"' "$dir/sbo/system/yq/yq.info"
+	grep -qxF 'DOWNLOAD="x"' "$dir/sbo/system/yq/yq.info"
 	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
+	# nothing was fetched, because nothing was written for a version upstream has
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a release upstream has gone past stands at upstream's version" {
+	sed -i 's/^VERSION=.*/VERSION="1.2.0"/' "$dir/upstream/system/yq/yq.info"
+	sed -i 's/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-1.2.0}/' \
+		"$dir/upstream/system/yq/yq.SlackBuild"
+	run --separate-stderr gen 1.1.0
+	[ "$status" -eq 0 ]
+	[[ "$stderr" == *"upstream is already at 1.2.0"* ]]
+	grep -qxF 'VERSION="1.2.0"' "$dir/sbo/system/yq/yq.info"
+	[ ! -e "$dir/wget.calls" ]
 }
 
 @test "a package upstream does not carry is refused" {
