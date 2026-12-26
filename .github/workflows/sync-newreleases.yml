@@ -1,0 +1,146 @@
+---
+name: Sync newreleases.io tracked projects
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'packages/*.conf'
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: 'Log every newreleases.io request and response'
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-newreleases
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Reconcile tracked projects with packages/*.conf
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sync
+        env:
+          NEWRELEASES_API_KEY: ${{ secrets.NEWRELEASES_API_KEY }}
+          NEWRELEASES_WEBHOOK_ID: ${{ secrets.NEWRELEASES_WEBHOOK_ID }}
+          DEBUG: ${{ github.event.inputs.debug }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+          : "${NEWRELEASES_API_KEY:?NEWRELEASES_API_KEY not set}"
+          : "${NEWRELEASES_WEBHOOK_ID:?NEWRELEASES_WEBHOOK_ID not set}"
+
+          API="https://api.newreleases.io/v1"
+
+          # Prints the response body, and fails when the request itself did:
+          # --fail-with-body still writes the body, so the message can carry it. A 200
+          # whose body is not what the caller expects stays the caller's to catch.
+          nr_api() {
+            local method="$1" path="$2" body="${3:-}" response
+            local -a args=(-sS --fail-with-body -X "$method" "${API}${path}"
+              -H "X-Key: ${NEWRELEASES_API_KEY}")
+            [ -z "$body" ] || args+=(-H 'Content-Type: application/json' -d "$body")
+            if [ "${DEBUG:-}" = "true" ]; then
+              log "--> $method ${API}${path}"
+              [ -z "$body" ] || log "$body"
+            fi
+            if ! response="$(curl "${args[@]}")"; then
+              log "error: ${method} ${API}${path} failed: $(printf '%s' "$response" | head -c 200)"
+              return 1
+            fi
+            if [ "${DEBUG:-}" = "true" ]; then
+              log "<-- $response"
+            fi
+            printf '%s' "$response"
+          }
+
+          log "fetching currently tracked projects"
+          existing_json="$(nr_api GET /projects)" || die "could not list projects"
+          jq -e '.projects' <<< "$existing_json" > /dev/null \
+            || die "unexpected projects listing: $(printf '%s' "$existing_json" | head -c 200)"
+
+          # The glob is left unexpanded when nothing matches, so this is the
+          # empty-directory case rather than a missing file.
+          confs=(packages/*.conf)
+          [ -e "${confs[0]}" ] || die "no packages/*.conf to reconcile"
+
+          # Each package runs in its own subshell, so a die() ends that
+          # package rather than the run, and the loop records it and moves on.
+          failed=()
+          for conf in "${confs[@]}"; do
+            (
+              load_package_conf "$conf"
+
+              # newreleases.io tracks a project per provider, and provider_of maps a
+              # host to it; a host it does not know cannot be tracked.
+              provider="$(provider_of "$SOURCE")"
+              repo=""
+              existing=""
+              if [ -n "$provider" ]; then
+                repo="${SOURCE#"$(host_of "$provider")"/}"
+                existing="$(printf '%s' "$existing_json" \
+                  | jq -r --arg provider "$provider" --arg name "$repo" \
+                    '.projects[]? | select(.provider==$provider and .name==$name)')"
+                [ "$(printf '%s' "$existing" | jq -s length)" -le 1 ] \
+                  || die "$PRGNAM: ${provider}/${repo} matches several newreleases.io projects"
+              fi
+
+              # A host newreleases.io has no provider for cannot be tracked at
+              # all, and a frozen package is not worth tracking: either way
+              # anything already there is removed.
+              if [ -z "$provider" ] || [ "$FROZEN" = 1 ]; then
+                if [ -z "$existing" ]; then
+                  log "$PRGNAM: not tracking on newreleases.io"
+                  exit 0
+                fi
+                # Frozen, or hosted where newreleases.io has no provider,
+                # yet still tracked: remove it so the tracked list keeps
+                # matching packages/*.conf.
+                id="$(printf '%s' "$existing" | jq -r '.id')"
+                log "$PRGNAM: removing ${provider}/${repo} from newreleases.io"
+                nr_api DELETE "/projects/${id}" > /dev/null \
+                  || { log "warn: $PRGNAM: remove failed"; exit 1; }
+                exit 0
+              fi
+
+              if [ -z "$existing" ]; then
+                log "$PRGNAM: adding ${provider}/${repo} to newreleases.io"
+                add_response="$(nr_api POST /projects "$(jq -n \
+                    --arg provider "$provider" --arg name "$repo" --arg hook "$NEWRELEASES_WEBHOOK_ID" \
+                    '{provider: $provider, name: $name, exclude_prereleases: true, webhooks: [$hook]}')")" \
+                      || { log "warn: $PRGNAM: add failed"; exit 1; }
+                # Success responses return project fields at the top level
+                # (id/name/provider/...), never wrapped under a "project" key -
+                # verified against newreleases.io's own API docs.
+                jq -e '.id // empty' <<< "$add_response" > /dev/null \
+                  || { log "warn: $PRGNAM: add returned no project: $(printf '%s' "$add_response" | head -c 200)"; exit 1; }
+                exit 0
+              fi
+
+              id="$(printf '%s' "$existing" | jq -r '.id')"
+              has_hook="$(printf '%s' "$existing" | jq -r --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) | map(tostring) | index($h) != null')"
+              if [ "$has_hook" != "true" ]; then
+                log "$PRGNAM: attaching webhook to existing project ${provider}/${repo}"
+                hooks="$(printf '%s' "$existing" | jq -c --arg h "$NEWRELEASES_WEBHOOK_ID" '(.webhooks // []) + [$h]')"
+                attach_response="$(nr_api POST "/projects/${id}" "$(jq -n --argjson hooks "$hooks" '{webhooks: $hooks}')")" \
+                  || { log "warn: $PRGNAM: attach failed"; exit 1; }
+                jq -e '.id // empty' <<< "$attach_response" > /dev/null \
+                  || { log "warn: $PRGNAM: attach returned no project: $(printf '%s' "$attach_response" | head -c 200)"; exit 1; }
+              else
+                log "$PRGNAM: already tracked with webhook attached"
+              fi
+            ) || { log "warn: $conf: sync failed - see log above"; failed+=("$conf"); }
+          done
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            die "sync failed for ${failed[*]} (see warnings above)"
+          fi

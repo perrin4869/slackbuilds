@@ -1,0 +1,104 @@
+---
+name: Release webhook
+
+on:
+  repository_dispatch:
+    types: [upstream-release]
+
+# Per project: a single group would cancel pending runs for other projects.
+concurrency:
+  group: webhook-${{ github.event.client_payload.project }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  webhook:
+    name: React to release webhook
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.webhook.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check webhook version
+        id: webhook
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          PROVIDER: ${{ github.event.client_payload.provider }}
+          PROJECT: ${{ github.event.client_payload.project }}
+          VERSION: ${{ github.event.client_payload.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+
+          : "${PROVIDER:?not in the webhook payload}" "${PROJECT:?not in the webhook payload}" \
+            "${VERSION:?not in the webhook payload}"
+
+          # The payload names a provider; host_of says which host that is, and
+          # an unknown one leaves every conf unmatched, which is an error below.
+          host="$(host_of "$PROVIDER" 2> /dev/null)" || host=""
+
+          matches=()
+          for conf in packages/*.conf; do
+            load_package_conf "$conf"
+            [ -n "$host" ] && [ "$SOURCE" = "$host/$PROJECT" ] || continue
+            matches+=("$conf")
+          done
+
+          if [ "${#matches[@]}" -eq 0 ]; then
+            # Every release event should belong to a package here. One that
+            # doesn't means the project and packages/*.conf have drifted apart:
+            # a renamed repository, a provider we don't know, or a project left
+            # on newreleases.io for a package this repo no longer tracks.
+            summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+            summary_row "$PROJECT" UNMATCHED "no conf claims it on $PROVIDER" \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo "matrix=[]" >> "$GITHUB_OUTPUT"
+            echo "::error::no package has $PROJECT on $PROVIDER as its SOURCE"
+            die "no package has $PROJECT on $PROVIDER as its SOURCE"
+          fi
+          # Several confs can share a SOURCE - a variant package built from the
+          # same upstream repo - so every match is checked, not just the first.
+          summary_header 'Release webhook' >> "$GITHUB_STEP_SUMMARY"
+          entries=""
+          for conf in "${matches[@]}"; do
+            load_package_conf "$conf"
+            latest="$(extract_version "$VERSION" "$TAG_REGEX")"
+            if [ -z "$latest" ]; then
+              # Not a version we track: reported rather than passed to
+              # check-package as an empty candidate.
+              log "warn: $PRGNAM: $VERSION does not match $TAG_REGEX"
+              summary_row "$PRGNAM" UNRESOLVED "$CATEGORY $VERSION does not match $TAG_REGEX" \
+                >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            tracked="$(info_get "$PKG_TREE/${CATEGORY}/${PRGNAM}/${PRGNAM}.info" VERSION)"
+            status="$(scripts/check-package.sh "$CATEGORY" "$PRGNAM" "$tracked" "$latest" "$FROZEN" \
+              "${GITHUB_REPOSITORY:-}")"
+            summary_row "$PRGNAM" "$status" "$CATEGORY $latest${FROZEN_REASON:+ - $FROZEN_REASON}" \
+              >> "$GITHUB_STEP_SUMMARY"
+            [ "$status" = NEEDS_UPDATE ] || continue
+            entries+="$(matrix_entry "$PRGNAM" "$CATEGORY" "$latest")"$'\n'
+          done
+
+          echo "matrix=$(printf '%s' "$entries" | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  update-pr:
+    needs: webhook
+    if: needs.webhook.outputs.matrix != '' && needs.webhook.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.webhook.outputs.matrix) }}
+    uses: ./.github/workflows/update-pr.yml
+    with:
+      prgnam: ${{ matrix.prgnam }}
+      category: ${{ matrix.category }}
+      version: ${{ matrix.version }}
+    secrets:
+      UPDATE_PR_TOKEN: ${{ secrets.UPDATE_PR_TOKEN }}
+

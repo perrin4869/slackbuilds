@@ -1,0 +1,61 @@
+#!/usr/bin/env bats
+# update-pr.yml's gen step: the directory it adopts from upstream, the files it
+# rewrites for a release, and the BASE_COMMIT submit.yml later trusts.
+
+load test_helper
+
+setup() {
+	dir="$(repo_copy_full)"
+	mkdir -p "$dir/upstream/system/yq"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-4}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	git -C "$dir/upstream" init -q .
+	git -C "$dir/upstream" add -A
+	git -C "$dir/upstream" -c user.email=t@t -c user.name=t commit -qm upstream
+	# regenerate downloads the source; the wget stub serves this one.
+	printf 'tarball payload\n' >"$dir/payload"
+	export WGET_STUB_PAYLOAD="$dir/payload"
+	# shellcheck disable=SC2155  # with_stubs only prints
+	export PATH="$(with_stubs "$dir")"
+}
+
+gen() { # <version> [VAR=VALUE ...]
+	local version="$1"
+	shift
+	run_step "$dir" update-pr.yml open-pr gen \
+		PRGNAM=yq CATEGORY=system VERSION="$version" SBO_FORK=owner/sbo "$@"
+}
+
+@test "a release newer than upstream's is regenerated, and BASE_COMMIT recorded" {
+	run --separate-stderr gen 2.0.0
+	[ "$status" -eq 0 ]
+	grep -qxF 'VERSION="2.0.0"' "$dir/sbo/system/yq/yq.info"
+	grep -qxF 'BUILD=${BUILD:-1}' "$dir/sbo/system/yq/yq.SlackBuild"
+	# what submit.yml re-checks before pushing
+	grep -qF "BASE_COMMIT=$(git -C "$dir/upstream" rev-parse HEAD)" \
+		"$dir/packages/yq.conf"
+}
+
+@test "upstream at or ahead of the release is adopted, not regenerated" {
+	run --separate-stderr gen 1.0.0
+	[ "$status" -eq 0 ]
+	[[ "$stderr" == *"adopting its copy instead of 1.0.0"* ]]
+	# upstream's copy, carried over whole: its BUILD is not reset
+	grep -qxF 'VERSION="1.0.0"' "$dir/sbo/system/yq/yq.info"
+	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
+}
+
+@test "a package upstream does not carry is refused" {
+	rm -rf "$dir/upstream/system/yq"
+	run --separate-stderr gen 2.0.0
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"not at system/yq upstream"* ]]
+}
+
+@test "a package with no copy here yet is refused" {
+	rm -rf "$dir/sbo/system/yq"
+	run --separate-stderr gen 2.0.0
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"copy the package in first"* ]]
+}

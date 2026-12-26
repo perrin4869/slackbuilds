@@ -1,0 +1,36 @@
+#!/bin/bash
+# Stand-in for wget: serves the payload named by $WGET_STUB_PAYLOAD, which is what a
+# source download would have handed over - to a file when the caller passes -O, to
+# stdout otherwise. Every invocation's arguments are appended to $WGET_STUB_LOG;
+# $WGET_STUB_FAIL fails the download with that message, so a test can drive the
+# failure path without a network.
+
+set -uo pipefail
+
+if [ -n "${WGET_STUB_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$WGET_STUB_LOG"
+fi
+
+if [ -n "${WGET_STUB_FAIL:-}" ]; then
+    echo "wget stub: $WGET_STUB_FAIL" >&2
+    exit 1
+fi
+
+if [ -z "${WGET_STUB_PAYLOAD:-}" ] || [ ! -f "$WGET_STUB_PAYLOAD" ]; then
+    echo "wget stub: WGET_STUB_PAYLOAD is not set to a file" >&2
+    exit 2
+fi
+
+out=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -O) out="${2:-}" ;;
+    esac
+    shift
+done
+
+if [ -n "$out" ]; then
+    cp "$WGET_STUB_PAYLOAD" "$out"
+else
+    cat "$WGET_STUB_PAYLOAD"
+fi

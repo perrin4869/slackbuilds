@@ -1,0 +1,206 @@
+---
+name: Submit upstream
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'sbo/**/*.info'
+      - 'sbo/**/*.SlackBuild'
+
+# No concurrency group: GitHub cancels all but one pending run per group,
+# which would drop submissions when several merges land close together.
+
+# actions: write is for the poll dispatch.
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  discover:
+    name: Discover merged packages
+    runs-on: ubuntu-26.04
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: list
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          source scripts/lib.sh
+
+            # All-zero before = the branch was just created, so nothing here is
+            # a version bump.
+            if [ "$BEFORE" = "$(printf '%040d' 0)" ]; then
+              changed=""
+            else
+              # VERSION and BUILD live in these two files, and only a modified one is a
+              # submission: an added .info is a new baseline, a new package uses the form.
+              changed=""
+              for f in $(git diff --name-only --diff-filter=M "$BEFORE" "$GITHUB_SHA" -- \
+                'sbo/*/*/*.info' 'sbo/*/*/*.SlackBuild'); do
+                changed+="$(printf '%s' "$f" | cut -d/ -f1-3)"$'\n'
+              done
+              changed="$(printf '%s' "$changed" | sort -u)"
+            fi
+
+            if [ -z "$changed" ]; then
+              echo "packages=[]" >> "$GITHUB_OUTPUT"
+            else
+              echo "packages=$(printf '%s' "$changed" | jq -R -s -c '[splits("\n")]')" \
+                >> "$GITHUB_OUTPUT"
+            fi
+
+  submit:
+    name: ${{ matrix.package }}
+    needs: discover
+    if: needs.discover.outputs.packages != '[]'
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.discover.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
+      # Submits the reviewed copy, and refuses when upstream changed the
+      # package's directory since that copy was generated.
+      - name: Submit to SlackBuildsOrg/slackbuilds
+        id: submit
+        env:
+          SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SBO_FORK: ${{ vars.SBO_FORK }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
+
+          summary_header 'Submit upstream' >> "$GITHUB_STEP_SUMMARY"
+
+          prgnam="$(basename "$PACKAGE")"
+          pkg_dir="$PACKAGE"
+          version="$(info_get "$pkg_dir/${prgnam}.info" VERSION)"
+          maintainer="$(info_get "$pkg_dir/${prgnam}.info" MAINTAINER)"
+          email="$(info_get "$pkg_dir/${prgnam}.info" EMAIL)"
+          [ -n "$maintainer" ] && [ -n "$email" ] \
+            || die "$prgnam: ${prgnam}.info needs MAINTAINER and EMAIL"
+          [ -n "$version" ] || die "$prgnam: couldn't read VERSION from $pkg_dir/${prgnam}.info"
+          load_package_conf "packages/${prgnam}.conf"
+          [ "$pkg_dir" = "sbo/${CATEGORY}/${PRGNAM}" ] \
+            || die "$pkg_dir is not sbo/${CATEGORY}/${PRGNAM}, which packages/${prgnam}.conf declares"
+
+          current="$(upstream_version "$CATEGORY" "$PRGNAM")"
+          if [ -z "$current" ]; then
+            summary_row "$PRGNAM" FAILED "not at ${CATEGORY}/${PRGNAM} upstream" >> "$GITHUB_STEP_SUMMARY"
+            die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - new SlackBuilds go through the form, a rename needs the conf"
+          fi
+
+          # A newer version, or a higher build for the same version.
+          build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
+            || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"
+          upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild")" \
+            || die "$PRGNAM: could not read BUILD from upstream's ${PRGNAM}.SlackBuild"
+
+          if version_gt "$version" "$current"; then
+            commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
+          elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
+            commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
+          else
+            summary_row "$PRGNAM" FAILED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
+            die "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}; bump VERSION or BUILD"
+          fi
+
+          # What gets submitted is what was reviewed, so the only question is
+          # whether upstream moved this package's directory in the meantime -
+          # BASE_COMMIT is where update-pr.yml generated the reviewed copy
+          # from. A change there means the review is against a stale base, so
+          # start over rather than submit over someone else's work.
+          [ -n "$BASE_COMMIT" ] \
+            || die "$PRGNAM: no BASE_COMMIT in packages/${prgnam}.conf - regenerate its update PR"
+          git -C upstream fetch --quiet --depth 1 origin "$BASE_COMMIT" \
+            || die "$PRGNAM: could not fetch BASE_COMMIT $BASE_COMMIT from upstream"
+          if ! git -C upstream diff --quiet "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}"; then
+            log "error: upstream changed ${CATEGORY}/${PRGNAM} since ${PRGNAM} ${version} was reviewed:"
+            git -C upstream diff --stat "$BASE_COMMIT" HEAD -- "${CATEGORY}/${PRGNAM}" >&2
+            log "dispatching poll for a fresh update PR to review"
+            gh workflow run poll.yml -f "package=${PRGNAM}" \
+              || log "warn: could not dispatch poll.yml, re-run it for $PRGNAM by hand"
+            die "$PRGNAM: reviewed against $(printf '%.7s' "$BASE_COMMIT"), upstream has moved; merge the new update PR and re-run"
+          fi
+
+          # The push below is from a shallow clone, so its parent commit has
+          # to exist on the fork. Syncing after the checkout guarantees the
+          # fork is at or ahead of it.
+          GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF" ||
+              die "$PRGNAM: could not sync $SBO_FORK's $UPSTREAM_REF"
+
+          # Mirror the directory, deletions included: a patch can stop being needed,
+          # and the BASE_COMMIT check above proved upstream has not touched it.
+          rsync -a --checksum --delete "$pkg_dir/" "upstream/${CATEGORY}/${PRGNAM}/"
+
+          branch="${PRGNAM}/${version}"
+          fork_url="https://github.com/${SBO_FORK}.git"
+          # The token travels in a header: in the URL it would be written into
+          # .git/config and echoed by any push failure.
+          auth=(-c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SUBMIT_TOKEN" | base64 | tr -d '\n')")
+          (
+            cd upstream
+            git switch --quiet -c "$branch"
+            git add -A "${CATEGORY}/${PRGNAM}"
+            git -c user.name="$maintainer" -c user.email="$email" \
+              commit --quiet -m "$commit_msg"
+            git remote add fork "$fork_url"
+            # Re-running this version overwrites the branch it pushed before.
+            # The lease needs an explicit expected value: this clone never
+            # fetches the fork, so git has no remote-tracking ref to compare
+            # against and rejects the push as stale info.
+            refs="$(git "${auth[@]}" ls-remote fork "refs/heads/${branch}")" \
+              || die "$PRGNAM: could not ask the fork about $branch"
+            remote_sha="$(printf '%s\n' "$refs" | cut -f1)"
+            if [ -n "$remote_sha" ]; then
+              git "${auth[@]}" push --quiet --force-with-lease="refs/heads/${branch}:${remote_sha}" \
+                fork "HEAD:refs/heads/${branch}" ||
+                die "$PRGNAM: could not push $branch to the fork"
+            else
+              git "${auth[@]}" push --quiet fork "HEAD:refs/heads/${branch}" ||
+                die "$PRGNAM: could not push $branch to the fork"
+            fi
+          )
+
+          pr_body="Version bump generated by ${GITHUB_REPOSITORY}."
+
+          # Re-runs should reuse the open PR, not fail on "already exists".
+          # Open only: a closed PR for this branch must not block a new one.
+          pr_url="$(gh pr list --repo "$UPSTREAM" --state open \
+            --head "${SBO_FORK%%/*}:${branch}" --json url -q '.[0].url // empty')"
+          if [ -n "$pr_url" ]; then
+            log "PR already open for $branch: $pr_url"
+          else
+            pr_url="$(GH_TOKEN="$SUBMIT_TOKEN" gh pr create \
+              --repo "$UPSTREAM" \
+              --base "$UPSTREAM_REF" \
+              --head "${SBO_FORK%%/*}:${branch}" \
+              --title "$commit_msg" \
+              --body "$pr_body")"
+            log "opened $pr_url"
+          fi
+
+          log "submitted $PRGNAM $version: $pr_url"
+          summary_row "$PRGNAM" SUBMITTED "$version -> $pr_url" >> "$GITHUB_STEP_SUMMARY"

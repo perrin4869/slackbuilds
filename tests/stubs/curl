@@ -1,0 +1,16 @@
+#!/bin/bash
+# Stand-in for curl: newreleases.io, where $CURL_STUB_NEWRELEASESIO_PROJECTS is a
+# file holding the listing as it stands. Every invocation's arguments are appended to
+# $CURL_STUB_LOG, so a test can assert what was asked for.
+
+set -uo pipefail
+
+if [ -n "${CURL_STUB_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$CURL_STUB_LOG"
+fi
+
+case " $* " in
+    *" -X GET "*) cat "${CURL_STUB_NEWRELEASESIO_PROJECTS}" ;;
+    *" -X POST "*) printf '{"id":"new"}\n' ;;
+    *" -X DELETE "*) printf '{"message":"OK","code":200}\n' ;;
+esac
