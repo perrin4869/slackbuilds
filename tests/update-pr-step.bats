@@ -19,11 +19,17 @@ setup() {
 	export WGET_STUB_LOG="$dir/wget.calls"
 	# Our copy is the release before upstream's, as it is when a run writes the next
 	# one; the fixture above is what upstream ships.
-	sed -i 's/^VERSION=.*/VERSION="0.9.0"/' "$dir/sbo/system/yq/yq.info"
-	sed -i 's/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-0.9.0}/' \
-		"$dir/sbo/system/yq/yq.SlackBuild"
+	copy_at 0.9.0 1
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs)"
+}
+
+# Our copy of the package, left as a previous run would have: <version> <build>.
+copy_at() {
+	sed -i "s/^VERSION=.*/VERSION=\"$1\"/" "$dir/sbo/system/yq/yq.info"
+	sed -i "s/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-$1}/" \
+		"$dir/sbo/system/yq/yq.SlackBuild"
+	sed -i "s/^BUILD=\${BUILD:-.*/BUILD=\${BUILD:-$2}/" "$dir/sbo/system/yq/yq.SlackBuild"
 }
 
 gen() { # <version> [VAR=VALUE ...]
@@ -56,6 +62,34 @@ gen() { # <version> [VAR=VALUE ...]
 	grep -qxF 'DOWNLOAD="x"' "$dir/sbo/system/yq/yq.info"
 	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
 	# nothing was fetched, because nothing was written for a version upstream has
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "the same version and build leave upstream's pair in place" {
+	copy_at 1.0.0 4
+	run --separate-stderr gen 1.0.0
+	[ "$status" -eq 0 ]
+	[[ "$stderr" == *"upstream is already at 1.0.0"* ]]
+	grep -qxF 'VERSION="1.0.0"' "$dir/sbo/system/yq/yq.info"
+	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a rebuild upstream merged raises the build" {
+	copy_at 1.0.0 3
+	run --separate-stderr gen 1.0.0
+	[ "$status" -eq 0 ]
+	# upstream's build 4, not the 3 our copy had and not a reset to 1
+	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a build upstream went back to lowers ours" {
+	copy_at 1.0.0 9
+	run --separate-stderr gen 1.0.0
+	[ "$status" -eq 0 ]
+	# upstream is the copy of record, so its build stands even going down
+	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
 	[ ! -e "$dir/wget.calls" ]
 }
 
