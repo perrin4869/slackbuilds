@@ -11,7 +11,7 @@ setup() {
 	mkdir -p "$dir/upstream/system/yq" "$dir/out"
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
 	# regenerate downloads the source and hashes it; the wget stub serves this.
-	printf 'tarball payload\n' >"$dir/payload"
+	printf 'tarball payload\n' | gzip >"$dir/payload"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload-%VERSION%.tar.gz"|' \
 		"$dir/packages/yq.conf"
 	export WGET_STUB_PAYLOAD="$dir/payload"
@@ -149,6 +149,16 @@ INFO
 	run --separate-stderr regenerate
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"no %VERSION%"* ]]
+}
+
+@test "a download that is not an archive fails the run" {
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$dir/upstream/system/yq/yq.SlackBuild"
+	# a mirror answering 200 with a page instead of the tarball
+	printf '<!doctype html><title>Not here</title>\n' >"$dir/payload"
+	run --separate-stderr regenerate
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"did not serve an archive"* ]]
 }
 
 @test "a download that fails fails the run" {

@@ -16,6 +16,29 @@ version="${2:?$usage}"
 upstream_dir="${3:?$usage}"
 out_dir="${4:?$usage}"
 
+# The name of the archive format a file starts with, or nothing. A mirror that answers
+# 200 with an error page would otherwise have its md5 written into the .info as if it
+# were the tarball, and nothing downstream would notice.
+archive_magic() { # <file>
+    case "$(head -c 6 "$1" | od -An -tx1 | tr -d ' \n')" in
+        1f8b*) echo gzip ;;
+        fd377a585a*) echo xz ;;
+        425a68*) echo bzip2 ;;
+        28b52ffd*) echo zstd ;;
+        04224d18*) echo lz4 ;;
+        4c5a4950*) echo lzip ;;
+        504b0304*) echo zip ;;
+        377abcaf271c*) echo 7z ;;
+        1f9d*) echo compress ;;
+        *)
+            # Uncompressed tar carries its signature further in.
+            if [ "$(dd if="$1" bs=1 skip=257 count=5 2> /dev/null)" = ustar ]; then
+                echo tar
+            fi
+            ;;
+    esac
+}
+
 conf="$CONFS_DIR/${prgnam}.conf"
 [ -f "$conf" ] || die "no such package config: $conf"
 load_package_conf "$conf"
@@ -75,11 +98,9 @@ case "$STRATEGY" in
     tarball)
         log "downloading $url"
         wget -q -O "$source" "$url" || die "$PRGNAM: failed to download $url"
-        # A mirror answering 200 with its own error page would otherwise be hashed as if
-        # it were the tarball.
         [ -s "$source" ] || die "$PRGNAM: $url downloaded nothing"
-        [ "$(head -c 1 "$source")" != '<' ] ||
-            die "$PRGNAM: $url served a web page, not the tarball"
+        [ -n "$(archive_magic "$source")" ] ||
+            die "$PRGNAM: $url did not serve an archive"
         md5="$(md5sum "$source" | cut -d' ' -f1)"
 
         if [ "$x86_64_only" = 1 ]; then

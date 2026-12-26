@@ -14,7 +14,7 @@ setup() {
 	git -C "$dir/upstream" add -A
 	git -C "$dir/upstream" -c user.email=t@t -c user.name=t commit -qm upstream
 	# regenerate downloads the source; the wget stub serves this one.
-	printf 'tarball payload\n' >"$dir/payload"
+	printf 'tarball payload\n' | gzip >"$dir/payload"
 	export WGET_STUB_PAYLOAD="$dir/payload"
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs)"
