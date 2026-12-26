@@ -1,8 +1,9 @@
 #!/bin/bash
-# Test stand-in for nvchecker: records the config and writes a version into the
-# newver file it names. $NVCHECKER_STUB_VERSION is what a page scrape yields; a
-# config that reads tags needs a tag, so those get $NVCHECKER_STUB_TAG, falling back
-# to $NVCHECKER_STUB_VERSION.
+# Test stand-in for nvchecker: records the config and writes a version into the newver
+# file it names. $NVCHECKER_STUB_VER is what the source reports - a version for a page
+# scrape, the tag itself for a tag list. A run that checks several sources can answer
+# one kind of them differently with $NVCHECKER_STUB_VER_<SOURCE>, the source the config
+# declares in capitals: $NVCHECKER_STUB_VER_GIT, $NVCHECKER_STUB_VER_REGEX.
 
 set -uo pipefail
 
@@ -33,10 +34,8 @@ newver="$(sed -n 's/^newver = "\(.*\)"$/\1/p' "$config")"
     exit 2
 }
 
-kind="$(sed -n 's/^source = "\(.*\)"$/\1/p' "$config")"
-case "$kind" in
-    git | github | gitea) version="${NVCHECKER_STUB_TAG:-${NVCHECKER_STUB_VERSION:-0.0.0}}" ;;
-    *) version="${NVCHECKER_STUB_VERSION:-0.0.0}" ;;
-esac
+source_kind="$(sed -n 's/^source = "\(.*\)"$/\1/p' "$config")"
+kind_var="NVCHECKER_STUB_VER_$(printf '%s' "$source_kind" | tr 'a-z-' 'A-Z_')"
+version="${!kind_var:-${NVCHECKER_STUB_VER:-0.0.0}}"
 
 printf '{"version": 2, "data": {"pkg": {"version": "%s"}}}\n' "$version" > "$newver"

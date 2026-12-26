@@ -1,7 +1,7 @@
 # Fixtures shared by the tests, loaded with `load test_helper`.
 #
 # Names in capitals are the contract the stubs read from the environment -
-# <TOOL>_STUB_<what it sets>, like $GH_STUB_INFO or $NVCHECKER_STUB_VERSION;
+# <TOOL>_STUB_<what it sets>, like $GH_STUB_INFO or $NVCHECKER_STUB_VER;
 # everything else is a test-local.
 
 # The tests make their own repositories, so the caller's environment must not reach

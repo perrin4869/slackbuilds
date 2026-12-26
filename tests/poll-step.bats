@@ -19,8 +19,8 @@ poll() { # [VAR=VALUE ...]
 
 @test "the schedule checks only the hosts without a tag API" {
 	log="$BATS_TEST_TMPDIR/nvchecker.log"
-	run --separate-stderr poll NVCHECKER_STUB_VERSION=9.9.9 NVCHECKER_STUB_TAG=libtraceevent-1.8.9 \
-		NVCHECKER_STUB_LOG="$log"
+	run --separate-stderr poll NVCHECKER_STUB_VER=9.9.9 \
+		NVCHECKER_STUB_VER_GIT=libtraceevent-1.8.9 NVCHECKER_STUB_LOG="$log"
 	[ "$status" -eq 0 ]
 	# What gets asked: the hosts with no tag list, and not the one that has it.
 	grep -qF 'git.kernel.org' "$log"
@@ -38,7 +38,7 @@ poll() { # [VAR=VALUE ...]
 }
 
 @test "a manual run checks the named package, tag API or not" {
-	run --separate-stderr poll NVCHECKER_STUB_VERSION=v9999.0.0 PACKAGE=yq
+	run --separate-stderr poll NVCHECKER_STUB_VER=v9999.0.0 PACKAGE=yq
 	[ "$status" -eq 0 ]
 	printf '%s\n' "$output" | section output | output_of matrix |
 		jq -e 'length == 1 and contains([{prgnam: "yq", category: "system", version: "9999.0.0"}])' >/dev/null
@@ -51,7 +51,7 @@ poll() { # [VAR=VALUE ...]
 }
 
 @test "a package that cannot be resolved fails the run and is named" {
-	run --separate-stderr poll NVCHECKER_STUB_VERSION=not-a-version PACKAGE=sbt
+	run --separate-stderr poll NVCHECKER_STUB_VER=not-a-version PACKAGE=sbt
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"sbt: could not resolve a version"* ]]
 	[[ "$(printf '%s\n' "$output" | section summary)" == *UNRESOLVED* ]]
