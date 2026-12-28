@@ -6,21 +6,37 @@ load test_helper
 
 setup() {
 	dir="$(repo_copy)"
-	mkdir -p "$dir/upstream/system/yq"
-	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-4}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
+	# Ours sits under sbo/; upstream's is the checkout the step mirrors from.
+	tracked="$dir/sbo/system/yq"
+	upstream="$dir/upstream/system/yq"
+	mkdir -p "$upstream"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$upstream/yq.info"
+	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
+		>"$upstream/yq.SlackBuild"
 	git -C "$dir/upstream" init -q .
 	git -C "$dir/upstream" add -A
 	git -C "$dir/upstream" -c user.email=t@t -c user.name=t commit -qm upstream
 	# regenerate downloads the source; the wget stub serves this one.
 	printf 'tarball payload\n' | gzip >"$dir/payload"
 	export WGET_STUB_PAYLOAD="$dir/payload"
+	export WGET_STUB_LOG="$dir/wget.calls"
+	# Our copy tracks upstream's, which is where a run starts: the release it writes
+	# is newer than both.
+	set_version "$tracked" 1.0.0 1
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs)"
 }
 
-gen() { # <version> [VAR=VALUE ...]
+# A package's version and build, in its .info and its SlackBuild.
+set_version() { # <dir> <version> <build>
+	sed -i "s/^VERSION=.*/VERSION=\"$2\"/" "$1/yq.info"
+	sed -i "s/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-$2}/" "$1/yq.SlackBuild"
+	sed -i "s/^BUILD=\${BUILD:-.*/BUILD=\${BUILD:-$3}/" "$1/yq.SlackBuild"
+}
+
+# Runs the gen step. The harness exits with the step's status, so `run run_gen`
+# leaves it in $status.
+run_gen() { # <version> [VAR=VALUE ...]
 	local version="$1"
 	shift
 	run_step "$dir" update-pr.yml open-pr gen \
@@ -29,34 +45,78 @@ gen() { # <version> [VAR=VALUE ...]
 }
 
 @test "a release newer than upstream's is regenerated, and BASE_COMMIT recorded" {
-	run --separate-stderr gen 2.0.0
+	# upstream's last release of 1.0.0 was a rebuild, so a reset BUILD shows
+	set_version "$upstream" 1.0.0 3
+	run --separate-stderr run_gen 1.1.0
 	[ "$status" -eq 0 ]
-	grep -qxF 'VERSION="2.0.0"' "$dir/sbo/system/yq/yq.info"
-	grep -qxF 'BUILD=${BUILD:-1}' "$dir/sbo/system/yq/yq.SlackBuild"
+	grep -qxF 'VERSION="1.1.0"' "$tracked/yq.info"
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	# what submit.yml re-checks before pushing
 	grep -qF "BASE_COMMIT=$(git -C "$dir/upstream" rev-parse HEAD)" \
 		"$dir/packages/yq.conf"
+	# the source was fetched, because this one was written rather than adopted
+	grep -qF 'yq-1.1.0.tar.gz' "$dir/wget.calls"
 }
 
-@test "upstream at or ahead of the release is adopted, not regenerated" {
-	run --separate-stderr gen 1.0.0
+@test "a release upstream has already taken leaves its copy standing" {
+	# the release landed upstream first, while nobody was watching this side
+	set_version "$upstream" 1.1.0 1
+	run --separate-stderr run_gen 1.1.0
 	[ "$status" -eq 0 ]
-	[[ "$stderr" == *"adopting its copy instead of 1.0.0"* ]]
-	# upstream's copy, carried over whole: its BUILD is not reset
-	grep -qxF 'VERSION="1.0.0"' "$dir/sbo/system/yq/yq.info"
-	grep -qxF 'BUILD=${BUILD:-4}' "$dir/sbo/system/yq/yq.SlackBuild"
+	[[ "$stderr" == *"upstream is already at 1.1.0"* ]]
+	# upstream's files, whole: its download block rather than a rewritten one
+	grep -qxF 'VERSION="1.1.0"' "$tracked/yq.info"
+	grep -qxF 'DOWNLOAD="x"' "$tracked/yq.info"
+	# nothing was fetched, because nothing was written for a version upstream has
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a release upstream has gone past stands at upstream's version" {
+	set_version "$upstream" 1.2.0 1
+	run --separate-stderr run_gen 1.1.0
+	[ "$status" -eq 0 ]
+	[[ "$stderr" == *"upstream is already at 1.2.0"* ]]
+	grep -qxF 'VERSION="1.2.0"' "$tracked/yq.info"
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "the same version and build leave upstream's pair in place" {
+	run --separate-stderr run_gen 1.0.0
+	[ "$status" -eq 0 ]
+	[[ "$stderr" == *"upstream is already at 1.0.0"* ]]
+	grep -qxF 'VERSION="1.0.0"' "$tracked/yq.info"
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a rebuild upstream merged raises the build" {
+	set_version "$upstream" 1.0.0 4
+	run --separate-stderr run_gen 1.0.0
+	[ "$status" -eq 0 ]
+	# upstream's build 4, not the 1 our copy had and not a reset to 1
+	grep -qxF 'BUILD=${BUILD:-4}' "$tracked/yq.SlackBuild"
+	[ ! -e "$dir/wget.calls" ]
+}
+
+@test "a build upstream went back to lowers ours" {
+	set_version "$tracked" 1.0.0 9
+	run --separate-stderr run_gen 1.0.0
+	[ "$status" -eq 0 ]
+	# upstream is the copy of record, so its build stands even going down
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
+	[ ! -e "$dir/wget.calls" ]
 }
 
 @test "a package upstream does not carry is refused" {
-	rm -rf "$dir/upstream/system/yq"
-	run --separate-stderr gen 2.0.0
+	rm -rf "$upstream"
+	run --separate-stderr run_gen 2.0.0
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"not at system/yq upstream"* ]]
 }
 
 @test "a package with no copy here yet is refused" {
-	rm -rf "$dir/sbo/system/yq"
-	run --separate-stderr gen 2.0.0
+	rm -rf "$tracked"
+	run --separate-stderr run_gen 2.0.0
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"copy the package in first"* ]]
 }

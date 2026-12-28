@@ -74,7 +74,7 @@ jobs:
           # one to keep, so there is nothing to regenerate. Otherwise a release
           # is newer than upstream, and the two files are written for it.
           if ! version_gt "$VERSION" "$current"; then
-            log "warn: $PRGNAM: upstream is at ${current}; adopting its copy instead of ${VERSION}"
+            log "warn: $PRGNAM: upstream is already at ${current}; keeping its copy rather than writing ${VERSION}"
             VERSION="$current"
           else
             scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
