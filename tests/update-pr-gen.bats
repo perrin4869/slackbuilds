@@ -101,6 +101,25 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[[ "$(cat "$BATS_TEST_TMPDIR/pr-body.md")" != *"Merging submits"* ]]
 }
 
+@test "regenerating carries every file upstream has, not just the pair it writes" {
+	# upstream rebuilt 1.1.0 and added a patch after this repo's copy was taken, and
+	# dropped a file this repo still has
+	set_version "$upstream" 1.1.0 2
+	printf -- '--- a/x\n+++ b/x\n' >"$upstream/fix.patch"
+	printf 'PKGNAM="yq"\n' >"$upstream/slack-desc"
+	printf 'stale\n' >"$tracked/notes"
+	run --separate-stderr run_gen 1.2.0
+	[ "$status" -eq 0 ]
+	# the two files written here are for the release, and the build is reset
+	grep -qxF 'VERSION="1.2.0"' "$tracked/yq.info"
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
+	# the patch upstream added comes with the mirror, the slack-desc is upstream's,
+	# and the file it dropped is gone
+	[ -f "$tracked/fix.patch" ]
+	grep -qxF 'PKGNAM="yq"' "$tracked/slack-desc"
+	[ ! -e "$tracked/notes" ]
+}
+
 @test "a release upstream has gone past stands at upstream's version" {
 	set_version "$upstream" 1.2.0 1
 	run --separate-stderr run_gen 1.1.0
