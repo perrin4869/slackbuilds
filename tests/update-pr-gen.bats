@@ -38,6 +38,13 @@ pr_output() { # <name>
 	printf '%s\n' "$output" | section outputs | output_of "$1"
 }
 
+# The notification comment, or nothing. It is a heredoc output, so it does not read
+# like the others.
+comment_output() {
+	printf '%s\n' "$output" | section outputs |
+		sed -n '/^comment<<COMMENT_EOF$/,/^COMMENT_EOF$/p' | sed '1d;$d'
+}
+
 # Runs the gen step. The harness exits with the step's status, so `run run_gen`
 # leaves it in $status.
 run_gen() { # <version> [VAR=VALUE ...]
@@ -61,7 +68,7 @@ run_gen() { # <version> [VAR=VALUE ...]
 	# upstream had not moved, only released
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
 	[ "$(pr_output branch)" = update/yq ]
-	[[ "$(printf '%s\n' "$output" | section outputs)" != *"comment<<"* ]]
+	[ -z "$(comment_output)" ]
 }
 
 @test "a release newer than upstream's resets the build to 1" {
@@ -83,9 +90,9 @@ run_gen() { # <version> [VAR=VALUE ...]
 	grep -qxF 'DOWNLOAD="x"' "$tracked/yq.info"
 	# nothing was fetched, because nothing was written for a version upstream has
 	[ ! -e "$dir/wget.calls" ]
-	# the PR still opens, and says where the copy came from: upstream had moved
+	# the PR still opens, and the callout names where the copy came from
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
-	[[ "$(printf '%s\n' "$output" | section outputs)" == *"comment<<COMMENT_EOF"* ]]
+	[[ "$(comment_output)" == *"Upstream had moved to 1.1.0"* ]]
 	grep -qF 'Upstream moved this package' "$BATS_TEST_TMPDIR/pr-body.md"
 }
 
@@ -107,8 +114,9 @@ run_gen() { # <version> [VAR=VALUE ...]
 	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	[ ! -e "$dir/wget.calls" ]
 	# the action is still handed a branch and a title for the version already here,
-	# so it finds nothing to commit and opens nothing
+	# so it finds nothing to commit and opens nothing, and nothing moved upstream
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.0.0" ]
+	[ -z "$(comment_output)" ]
 }
 
 @test "a rebuild upstream merged raises the build" {
