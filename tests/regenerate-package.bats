@@ -9,7 +9,10 @@ setup() {
 	mkdir -p "$dir"
 	cp -r "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_DIRNAME/../packages" "$dir/"
 	mkdir -p "$dir/upstream/system/yq" "$dir/out"
+	# The package directory names its files after the package; the fixtures after
+	# their version.
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$dir/upstream/system/yq/yq.info"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.SlackBuild" "$dir/upstream/system/yq/yq.SlackBuild"
 	# regenerate downloads the source and hashes it; the wget stub serves this.
 	printf 'tarball payload\n' | gzip >"$dir/payload"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload-%VERSION%.tar.gz"|' \
@@ -29,8 +32,8 @@ regenerate() { # [VAR=VALUE ...]
 }
 
 @test "a version bump rewrites VERSION and resets BUILD to 1" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-7}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
+	# upstream's copy of 1.0.0 is a rebuild, so a reset BUILD shows
+	sed -i 's/^BUILD=.*/BUILD=${BUILD:-7}/' "$dir/upstream/system/yq/yq.SlackBuild"
 	run --separate-stderr regenerate
 	[ "$status" -eq 0 ]
 	grep -qF 'VERSION=${VERSION:-2.0.0}' "$dir/out/yq.SlackBuild"
@@ -57,8 +60,6 @@ regenerate() { # [VAR=VALUE ...]
 }
 
 @test "a key the script does not own is carried over" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	printf 'DOWNLOAD_aarch64="https://example.invalid/aarch64"\n' \
 		>>"$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
@@ -67,8 +68,6 @@ regenerate() { # [VAR=VALUE ...]
 }
 
 @test "a DOWNLOAD spanning lines is replaced whole" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-continued-download.info" \
 		"$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
@@ -79,8 +78,6 @@ regenerate() { # [VAR=VALUE ...]
 }
 
 @test "the rust strategy contributes its own download block" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	echo "STRATEGY=rust" >>"$dir/packages/yq.conf"
 	# rust-info.sh fetches crates; stand in for the block it prints.
 	cat >"$dir/scripts/rust-info.sh" <<'STUB'
@@ -101,8 +98,6 @@ STUB
 }
 
 @test "an x86_64-only package upstream keeps its pair" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-x86_64-only.info" "$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
 	[ "$status" -eq 0 ]
@@ -113,8 +108,6 @@ STUB
 }
 
 @test "a separate x86_64 tarball upstream is refused" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	sed -i 's|^DOWNLOAD_x86_64=.*|DOWNLOAD_x86_64="https://example.invalid/other-amd64.tar.gz"|' \
 		"$dir/upstream/system/yq/yq.info"
 	run --separate-stderr regenerate
@@ -123,8 +116,6 @@ STUB
 }
 
 @test "an owned key missing from upstream's .info fails the run" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	# the pair the merge wants to write is not there to replace
 	cat >"$dir/upstream/system/yq/yq.info" <<'INFO'
 PRGNAM="yq"
@@ -142,8 +133,6 @@ INFO
 }
 
 @test "a DOWNLOAD_URL without the version placeholder is refused" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	sed -i 's|^DOWNLOAD_URL=.*|DOWNLOAD_URL="https://example.invalid/payload.tar.gz"|' \
 		"$dir/packages/yq.conf"
 	run --separate-stderr regenerate
@@ -152,8 +141,6 @@ INFO
 }
 
 @test "a download that is not an archive fails the run" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	# a mirror answering 200 with a page instead of the tarball
 	printf '<!doctype html><title>Not here</title>\n' >"$dir/payload"
 	run --separate-stderr regenerate
@@ -162,8 +149,6 @@ INFO
 }
 
 @test "a download that fails fails the run" {
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$dir/upstream/system/yq/yq.SlackBuild"
 	run --separate-stderr regenerate WGET_STUB_FAIL="connection reset"
 	[ "$status" -eq 1 ]
 	[[ "$stderr" == *"failed to download"* ]]

@@ -11,8 +11,7 @@ setup() {
 	upstream="$dir/upstream/system/yq"
 	mkdir -p "$upstream"
 	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$upstream/yq.info"
-	printf '#!/bin/bash\nVERSION=${VERSION:-1.0.0}\nBUILD=${BUILD:-1}\n' \
-		>"$upstream/yq.SlackBuild"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.SlackBuild" "$upstream/yq.SlackBuild"
 	git -C "$dir/upstream" init -q .
 	git -C "$dir/upstream" add -A
 	git -C "$dir/upstream" -c user.email=t@t -c user.name=t commit -qm upstream
