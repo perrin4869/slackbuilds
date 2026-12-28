@@ -64,6 +64,8 @@ run_gen() { # <version> [VAR=VALUE ...]
 		"$dir/packages/yq.conf"
 	# the source was fetched, because this one was written rather than adopted
 	grep -qF 'yq-1.1.0.tar.gz' "$dir/wget.calls"
+	# and the body says what merging does: submit it
+	grep -qF 'Merging submits' "$BATS_TEST_TMPDIR/pr-body.md"
 	# and the PR the action opens is titled for what was written, with no callout:
 	# upstream had not moved, only released
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
@@ -94,6 +96,9 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
 	[[ "$(comment_output)" == *"Upstream had moved to 1.1.0"* ]]
 	grep -qF 'Upstream moved this package' "$BATS_TEST_TMPDIR/pr-body.md"
+	# and it does not promise a submission that will not happen
+	grep -qF 'finds nothing to submit' "$BATS_TEST_TMPDIR/pr-body.md"
+	[[ "$(cat "$BATS_TEST_TMPDIR/pr-body.md")" != *"Merging submits"* ]]
 }
 
 @test "a release upstream has gone past stands at upstream's version" {

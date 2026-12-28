@@ -76,8 +76,11 @@ jobs:
           if ! version_gt "$VERSION" "$current"; then
             log "warn: $PRGNAM: upstream is already at ${current}; keeping its copy rather than writing ${VERSION}"
             VERSION="$current"
+            # Its copy is upstream's, so there is nothing to send on.
+            submits=false
           else
             scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
+            submits=true
           fi
 
           subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
@@ -96,14 +99,24 @@ jobs:
 
           cat > "$RUNNER_TEMP/pr-body.md" << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
+          EOF
+
+          if [ "$submits" = true ]; then
+            cat >> "$RUNNER_TEMP/pr-body.md" << EOF
 
           Merging submits **Files changed** to
           [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
           from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
           \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
-          \`submit.yml\` refuses to submit if upstream moved the package in the
-          meantime.
+          \`submit.yml\` refuses to submit if upstream moved the package in the meantime.
           EOF
+          else
+            cat >> "$RUNNER_TEMP/pr-body.md" << EOF
+
+          Upstream already has this release, so merging only brings this repo's copy in
+          line with it: \`submit.yml\` finds nothing to submit, and says so.
+          EOF
+          fi
 
           {
             echo "subject=${subject}"
