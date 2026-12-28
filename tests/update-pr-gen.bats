@@ -33,6 +33,11 @@ set_version() { # <dir> <version> <build>
 	sed -i "s/^BUILD=\${BUILD:-.*/BUILD=\${BUILD:-$3}/" "$1/yq.SlackBuild"
 }
 
+# One output the gen step leaves for the action that opens the PR.
+pr_output() { # <name>
+	printf '%s\n' "$output" | section outputs | output_of "$1"
+}
+
 # Runs the gen step. The harness exits with the step's status, so `run run_gen`
 # leaves it in $status.
 run_gen() { # <version> [VAR=VALUE ...]
@@ -52,6 +57,11 @@ run_gen() { # <version> [VAR=VALUE ...]
 		"$dir/packages/yq.conf"
 	# the source was fetched, because this one was written rather than adopted
 	grep -qF 'yq-1.1.0.tar.gz' "$dir/wget.calls"
+	# and the PR the action opens is titled for what was written, with no callout:
+	# upstream had not moved, only released
+	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
+	[ "$(pr_output branch)" = update/yq ]
+	[[ "$(printf '%s\n' "$output" | section outputs)" != *"comment<<"* ]]
 }
 
 @test "a release newer than upstream's resets the build to 1" {
@@ -73,6 +83,10 @@ run_gen() { # <version> [VAR=VALUE ...]
 	grep -qxF 'DOWNLOAD="x"' "$tracked/yq.info"
 	# nothing was fetched, because nothing was written for a version upstream has
 	[ ! -e "$dir/wget.calls" ]
+	# the PR still opens, and says where the copy came from: upstream had moved
+	[ "$(pr_output subject)" = "system/yq: Updated for version 1.1.0" ]
+	[[ "$(printf '%s\n' "$output" | section outputs)" == *"comment<<COMMENT_EOF"* ]]
+	grep -qF 'Upstream moved this package' "$BATS_TEST_TMPDIR/pr-body.md"
 }
 
 @test "a release upstream has gone past stands at upstream's version" {
@@ -82,6 +96,7 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[[ "$stderr" == *"upstream is already at 1.2.0"* ]]
 	grep -qxF 'VERSION="1.2.0"' "$tracked/yq.info"
 	[ ! -e "$dir/wget.calls" ]
+	[ "$(pr_output subject)" = "system/yq: Updated for version 1.2.0" ]
 }
 
 @test "the same version and build leave upstream's pair in place" {
@@ -91,6 +106,9 @@ run_gen() { # <version> [VAR=VALUE ...]
 	grep -qxF 'VERSION="1.0.0"' "$tracked/yq.info"
 	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	[ ! -e "$dir/wget.calls" ]
+	# the action is still handed a branch and a title for the version already here,
+	# so it finds nothing to commit and opens nothing
+	[ "$(pr_output subject)" = "system/yq: Updated for version 1.0.0" ]
 }
 
 @test "a rebuild upstream merged raises the build" {
