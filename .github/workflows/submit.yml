@@ -112,6 +112,15 @@ jobs:
             die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream - new SlackBuilds go through the form, a rename needs the conf"
           fi
 
+          # An update PR that adopted upstream's copy - the release landed there
+          # first - leaves this repo's copy identical to upstream's. There is nothing
+          # to submit, and nothing is wrong.
+          if diff -rq "$pkg_dir" "upstream/${CATEGORY}/${PRGNAM}" > /dev/null; then
+            summary_row "$PRGNAM" UP_TO_DATE "our copy is upstream's already" >> "$GITHUB_STEP_SUMMARY"
+            log "info: $PRGNAM: our copy is upstream's already, nothing to submit"
+            exit 0
+          fi
+
           # A newer version, or a higher build for the same version.
           build="$(build_of "$pkg_dir/${PRGNAM}.SlackBuild")" \
             || die "$PRGNAM: could not read BUILD from ${pkg_dir}/${PRGNAM}.SlackBuild"

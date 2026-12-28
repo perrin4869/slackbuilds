@@ -60,6 +60,17 @@ submit() {
 	[[ "$output" == *FAILED* ]]
 }
 
+@test "a copy that is upstream's already has nothing to submit" {
+	with_versions 4.53.6 1 4.53.6 1
+	# what a merged adoption PR leaves behind: our copy is upstream's, byte for byte
+	cp "$dir/sbo/system/yq/"* "$dir/upstream/system/yq/"
+	run --separate-stderr submit
+	[ "$status" -eq 0 ]
+	[[ "$(printf '%s\n' "$output" | section summary)" == *UP_TO_DATE* ]]
+	# and it stopped there: the fork was never asked for anything
+	[[ "$stderr" != *"could not ask the fork"* ]]
+}
+
 @test "a build behind upstream's fails the run" {
 	with_versions 4.53.6 1 4.53.6 3
 	run --separate-stderr submit

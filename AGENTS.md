@@ -31,7 +31,9 @@ An update PR regenerates `sbo/<category>/<prgnam>/` from a fresh upstream
 checkout and records `BASE_COMMIT` - the upstream commit it was generated from -
 in the package's conf. Merging it triggers `submit.yml`, which re-checks that
 upstream has not touched that directory since `BASE_COMMIT` and then pushes the
-reviewed files to `$SBO_FORK` as `<prgnam>/<version>` and opens the upstream PR.
+reviewed files to `$SBO_FORK` as `<prgnam>/<version>` and opens the upstream PR. A copy
+that is already upstream's - what an update PR that adopted upstream's copy leaves
+behind - submits nothing, and says so instead of failing.
 
 ## Verifying a change
 
