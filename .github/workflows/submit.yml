@@ -81,7 +81,7 @@ jobs:
       # Submits the reviewed copy, and refuses when upstream changed the
       # package's directory since that copy was generated.
       - name: Submit to SlackBuildsOrg/slackbuilds
-        id: submit
+        id: push
         env:
           SUBMIT_TOKEN: ${{ secrets.SUBMIT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

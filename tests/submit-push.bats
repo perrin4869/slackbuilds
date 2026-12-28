@@ -31,7 +31,7 @@ with_versions() { # <our_version> <our_build> <up_version> <up_build>
 
 # The harness exits with the step's status, so `run submit` leaves it in $status.
 submit() {
-	run_step "$dir" submit.yml submit submit \
+	run_step "$dir" submit.yml submit push \
 		PATH="$(with_stubs)" \
 		GITHUB_REPOSITORY=owner/repo SUBMIT_TOKEN=x GITHUB_TOKEN=x \
 		SBO_FORK=owner/sbo PACKAGE=sbo/system/yq

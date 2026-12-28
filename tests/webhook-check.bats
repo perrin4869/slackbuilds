@@ -14,7 +14,7 @@ setup() {
 
 # The harness exits with the step's status, so `run webhook` leaves it in $status.
 webhook() { # <project> <version>
-	run_step "$dir" webhook.yml webhook webhook \
+	run_step "$dir" webhook.yml webhook check \
 		PROVIDER=github PROJECT="$1" VERSION="$2" GH_TOKEN=x \
 		GITHUB_REPOSITORY=owner/repo
 }

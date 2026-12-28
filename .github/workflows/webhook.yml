@@ -19,12 +19,12 @@ jobs:
     name: React to release webhook
     runs-on: ubuntu-26.04
     outputs:
-      matrix: ${{ steps.webhook.outputs.matrix }}
+      matrix: ${{ steps.check.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Check webhook version
-        id: webhook
+        id: check
         env:
           # Untrusted input: keep in env, see the Security section in README.
           PROVIDER: ${{ github.event.client_payload.provider }}

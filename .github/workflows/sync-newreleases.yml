@@ -27,7 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Sync
+      - name: Reconcile the projects
+        id: reconcile
         env:
           NEWRELEASES_API_KEY: ${{ secrets.NEWRELEASES_API_KEY }}
           NEWRELEASES_WEBHOOK_ID: ${{ secrets.NEWRELEASES_WEBHOOK_ID }}
