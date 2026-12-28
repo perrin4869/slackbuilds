@@ -44,17 +44,22 @@ run_gen() { # <version> [VAR=VALUE ...]
 }
 
 @test "a release newer than upstream's is regenerated, and BASE_COMMIT recorded" {
-	# upstream's last release of 1.0.0 was a rebuild, so a reset BUILD shows
-	set_version "$upstream" 1.0.0 3
 	run --separate-stderr run_gen 1.1.0
 	[ "$status" -eq 0 ]
 	grep -qxF 'VERSION="1.1.0"' "$tracked/yq.info"
-	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	# what submit.yml re-checks before pushing
 	grep -qF "BASE_COMMIT=$(git -C "$dir/upstream" rev-parse HEAD)" \
 		"$dir/packages/yq.conf"
 	# the source was fetched, because this one was written rather than adopted
 	grep -qF 'yq-1.1.0.tar.gz' "$dir/wget.calls"
+}
+
+@test "a release newer than upstream's resets the build to 1" {
+	# upstream rebuilt its last release, so theirs is not 1 to begin with
+	set_version "$upstream" 1.0.0 3
+	run --separate-stderr run_gen 1.1.0
+	[ "$status" -eq 0 ]
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 }
 
 @test "a release upstream has already taken leaves its copy standing" {
