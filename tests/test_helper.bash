@@ -12,7 +12,7 @@
 # which is not under HOME;
 # BATS_FILE_TMPDIR rather than BATS_TEST_TMPDIR, which is unset while a test file is
 # being loaded. GIT_AUTHOR_* and GIT_COMMITTER_* stay unset: git prefers them to any
-# `-c user.name`, which submit-step asserts comes from the package's .info.
+# `-c user.name`, which submit-submit asserts comes from the package's .info.
 # GIT_CONFIG_PARAMETERS and friends are out of reach this way - the caller's
 # environment may already hold them.
 while read -r name; do unset "$name"; done < <(compgen -v GIT_)

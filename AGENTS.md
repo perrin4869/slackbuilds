@@ -42,7 +42,9 @@ Nothing here can be exercised by running a workflow, so:
   step's `run:` body and runs it with `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`
   pointing at anonymous in-memory files, so the step writes to a path as it would
   under GitHub. It prints those two files as one JSON object, `outputs` and
-  `summary`, and exits with the step's status, so `run` leaves that in `$status`.
+  `summary`, and exits with the step's status, so `run` leaves that in `$status`. One
+  file per subject: `<script>.bats` for a script, `<workflow>-<step>.bats` for a step
+  body, which is what `run_step` takes.
 - Each stub answers from its own variables: `tests/stubs/gh` from
   `$GH_STUB_INFO` (the upstream body), `$GH_STUB_STATUS` (200, 404 or a 401),
   `$GH_STUB_OPEN_PRS`, `$GH_STUB_OPEN_PR_URL` and `$GH_STUB_PENDING_INFO`;
@@ -74,7 +76,7 @@ Shell:
 - `$( ... )` strips trailing newlines, `sort` adds one, `split` on it yields an
   empty last element. jq's `-s` keeps the newline; `splits("\n")` shows it.
 - `GIT_AUTHOR_*` / `GIT_COMMITTER_*` override any `-c user.name`, which is why the
-  tests export no identity: submit-step asserts the author comes from the `.info`.
+  tests export no identity: submit-submit asserts the author comes from the `.info`.
 - `rsync -a` skips a file whose size and mtime match, even when the content
   differs; `--checksum` is what makes it compare. `cp -a` never skips.
 - `git` prefers environment over config, and a global config that signs commits asks
