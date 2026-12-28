@@ -74,6 +74,13 @@ jobs:
           # one to keep, so there is nothing to regenerate. Otherwise a release
           # is newer than upstream, and the two files are written for it.
           if ! version_gt "$VERSION" "$current"; then
+            # Upstream has it, so its copy is the one to keep. A mirror that brought
+            # nothing over means this repo had it already: no PR to open, and nothing
+            # for the action to commit, so leave the outputs empty and be skipped.
+            if [ -z "$(git status --porcelain -- "${pkg_dir}")" ]; then
+              log "info: $PRGNAM: nothing changed from upstream, nothing to open"
+              exit 0
+            fi
             log "warn: $PRGNAM: upstream is already at ${current}; keeping its copy rather than writing ${VERSION}"
             VERSION="$current"
             # Its copy is upstream's, so there is nothing to send on.
@@ -141,6 +148,8 @@ jobs:
       # One branch per package, so a newer run updates the open PR instead of
       # opening another.
       - uses: ./.github/actions/open-pr
+        # Nothing changed, so gen left no outputs and there is no PR to open.
+        if: steps.gen.outputs.subject != ''
         with:
           token: ${{ secrets.UPDATE_PR_TOKEN }}
           title: ${{ steps.gen.outputs.subject }}

@@ -21,7 +21,16 @@ setup() {
 	export WGET_STUB_LOG="$dir/wget.calls"
 	# Our copy tracks upstream's, which is where a run starts: the release it writes
 	# is newer than both.
-	set_version "$tracked" 1.0.0 1
+	# Our copy is upstream's, as it is after the last update PR was merged.
+	rm -rf "$tracked"
+	mkdir -p "$tracked"
+	cp "$upstream/yq.info" "$upstream/yq.SlackBuild" "$tracked/"
+	# A checkout, since the step asks git whether the mirror changed anything. The
+	# upstream clone is not part of it.
+	git -C "$dir" init -q .
+	printf 'upstream/\n' >>"$dir/.git/info/exclude"
+	git -C "$dir" add -A
+	git -C "$dir" -c user.email=t@t -c user.name=t commit -qm base
 	# shellcheck disable=SC2155  # with_stubs only prints
 	export PATH="$(with_stubs)"
 }
@@ -133,14 +142,16 @@ run_gen() { # <version> [VAR=VALUE ...]
 @test "the same version and build leave upstream's pair in place" {
 	run --separate-stderr run_gen 1.0.0
 	[ "$status" -eq 0 ]
-	[[ "$stderr" == *"upstream is already at 1.0.0"* ]]
+	[[ "$stderr" == *"nothing changed from upstream, nothing to open"* ]]
 	grep -qxF 'VERSION="1.0.0"' "$tracked/yq.info"
 	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	[ ! -e "$dir/wget.calls" ]
-	# the action is still handed a branch and a title for the version already here,
-	# so it finds nothing to commit and opens nothing, and nothing moved upstream
-	[ "$(pr_output subject)" = "system/yq: Updated for version 1.0.0" ]
-	[ -z "$(comment_output)" ]
+	[[ "$stderr" == *"nothing changed from upstream, nothing to open"* ]]
+	# nothing is handed to the action, which is skipped rather than asked to open a
+	# PR with nothing in it
+	[ -z "$(pr_output subject)" ]
+	[ -z "$(pr_output branch)" ]
+	[ "$(grep -c '^BASE_COMMIT=' "$dir/packages/yq.conf")" -eq 0 ]
 }
 
 @test "a rebuild upstream merged raises the build" {
