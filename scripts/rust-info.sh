@@ -24,9 +24,9 @@
 #  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 #  ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Running this script in a dedicated directory for your Rust package would be
-# convenient (a DEBUG directory with files from intermediate steps is
-# generated).
+# Prints the DOWNLOAD and MD5SUM keys on stdout. It works in a scratch directory it
+# makes and removes, so it can be run from anywhere and leaves the caller's tree
+# alone.
 
 # What the caller sets. The rest of the .info is upstream's.
 X86_64_ONLY=${X86_64_ONLY:-0}
@@ -46,7 +46,10 @@ else
     md5_field=MD5SUM
 fi
 
-rm -rf DEBUG CRATES
+# The tarball, the extracted tree, the crates and the intermediates are all scratch.
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+cd "$workdir" || exit 1
 
 wget "$URL" || exit
 # prgdir from the tarball itself: the repository can be named differently (jj).
@@ -152,7 +155,3 @@ else
     cat DOWNLOADS MD5SUMS
     printf 'DOWNLOAD_x86_64=""\nMD5SUM_x86_64=""\n'
 fi
-
-# Cleaning up; see the DEBUG directory for intermediate documents.
-mkdir DEBUG
-mv DOWNLOADS MD5SUMS deps depsgood checksums greparg DEBUG/
