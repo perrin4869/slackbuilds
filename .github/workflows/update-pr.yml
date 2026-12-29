@@ -1,7 +1,9 @@
 ---
 name: Open update PR
 
-# Reusable workflow so each package runs as its own matrix job.
+# Writes a version for one package and opens the PR that submits it upstream.
+# Reusable from poll/webhook, and dispatchable by hand for versions the triggers
+# cannot express - a downgrade, a lock.
 
 on:
   workflow_call:
@@ -18,6 +20,21 @@ on:
     secrets:
       UPDATE_PR_TOKEN:
         required: true
+
+  workflow_dispatch:
+    inputs:
+      prgnam:
+        description: 'Package (PRGNAM).'
+        required: true
+        type: string
+      category:
+        description: 'Upstream category, e.g. system.'
+        required: true
+        type: string
+      version:
+        description: 'Version to write.'
+        required: true
+        type: string
 
 # pull-requests: write is for the Notify comment, posted with the default token.
 permissions:
@@ -60,69 +77,20 @@ jobs:
           [ -f "$upstream_info" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream"
           [ -f "${pkg_dir}/${PRGNAM}.info" ] \
             || die "$PRGNAM: no ${pkg_dir}/${PRGNAM}.info - copy the package in first (see README)"
-          previous="$(info_get "${pkg_dir}/${PRGNAM}.info" VERSION)"
-          [ -n "$previous" ] || die "$PRGNAM: no VERSION in ${pkg_dir}/${PRGNAM}.info"
-          current="$(info_get "$upstream_info" VERSION)"
-          [ -n "$current" ] || die "$PRGNAM: no VERSION in ${upstream_info}"
-          # Best effort: a SlackBuild that writes BUILD out is caught by submit.yml,
-          # which needs the number; here it only decides whether to keep ours.
-          ours_build="$(build_of "${pkg_dir}/${PRGNAM}.SlackBuild" 2> /dev/null || true)"
 
-          # The whole directory, both managed files included: whatever upstream
-          # changed in them survives when adopting, and is the input to
-          # regenerate-package.sh when there is a release to write for.
-          rsync -a --checksum --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+          # Upstream's whole directory becomes ours, so a patch it added comes with
+          # it; regenerate-package.sh then writes the pair for the version.
+          mirror "upstream/${CATEGORY}/${PRGNAM}" "$pkg_dir"
 
-          # A build this repo pushed past upstream's is a submission in flight, or one
-          # that failed - it must not be taken back down. A build belongs to the
-          # version it was made for, so only the same version keeps it.
-          upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild" 2> /dev/null || true)"
-          if [ -n "$ours_build" ] && [ -n "$upstream_build" ] && [ "$current" = "$previous" ] \
-            && [ "$ours_build" -gt "$upstream_build" ]; then
-            sed -i "s/^BUILD=.*/BUILD=\${BUILD:-${ours_build}}/" "${pkg_dir}/${PRGNAM}.SlackBuild"
-            log "warn: $PRGNAM: keeping build ${ours_build}, which upstream has not taken yet (it is at ${upstream_build})"
-          fi
-
-          # Upstream at or ahead of the requested version means its copy is the
-          # one to keep, so there is nothing to regenerate. Otherwise a release
-          # is newer than upstream, and the two files are written for it.
-          if ! version_gt "$VERSION" "$current"; then
-            # Upstream has it, so its copy is the one to keep. A mirror that brought
-            # nothing over means this repo had it already: no PR to open, and nothing
-            # for the action to commit, so leave the outputs empty and be skipped.
-            if [ -z "$(git status --porcelain -- "${pkg_dir}")" ]; then
-              log "info: $PRGNAM: nothing changed from upstream, nothing to open"
-              exit 0
-            fi
-            log "warn: $PRGNAM: upstream is already at ${current}; keeping its copy rather than writing ${VERSION}"
-            VERSION="$current"
-            # Its copy is upstream's, so there is nothing to send on.
-            submits=false
-          else
-            scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
-            submits=true
-          fi
+          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
 
           subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
           branch="update/${PRGNAM}"
 
-          # Record what upstream looked like, so submit.yml can tell whether
-          # the package changed under the review before it is merged.
-          base="$(git -C upstream rev-parse HEAD)"
-          conf="packages/${PRGNAM}.conf"
-          if grep -q '^BASE_COMMIT=' "$conf"; then
-            sed -i "s|^BASE_COMMIT=.*|BASE_COMMIT=${base}|" "$conf"
-          else
-            printf '%s\n' "# Upstream commit this package was last regenerated from." \
-              "BASE_COMMIT=${base}" >> "$conf"
-          fi
+          record_base_commit "$PRGNAM"
 
           cat > "$RUNNER_TEMP/pr-body.md" << EOF
           Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
-          EOF
-
-          if [ "$submits" = true ]; then
-            cat >> "$RUNNER_TEMP/pr-body.md" << EOF
 
           Merging submits **Files changed** to
           [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
@@ -130,38 +98,15 @@ jobs:
           \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
           \`submit.yml\` refuses to submit if upstream moved the package in the meantime.
           EOF
-          else
-            cat >> "$RUNNER_TEMP/pr-body.md" << EOF
-
-          Upstream already has this release, so merging only brings this repo's copy in
-          line with it: \`submit.yml\` finds nothing to submit, and says so.
-          EOF
-          fi
 
           {
             echo "subject=${subject}"
             echo "branch=${branch}"
           } >> "$GITHUB_OUTPUT"
 
-          # Nothing but this pipeline should move a package upstream, so say so
-          # when it happened: a callout in the body, a bold lead in the
-          # notification comment.
-          if version_gt "$current" "$previous"; then
-            {
-              echo "comment<<COMMENT_EOF"
-              printf '**⚠️ Upstream had moved to %s while this repo was at %s.** This update was generated from upstream, so it carries those changes.\n' \
-                "$current" "$previous"
-              echo "COMMENT_EOF"
-            } >> "$GITHUB_OUTPUT"
-            printf '\n---\n\n### ⚠️ Upstream moved this package\n\n**Upstream had moved to %s while this repo was at %s.** This update was generated from upstream, so it carries those changes.\n' \
-              "$current" "$previous" >> "$RUNNER_TEMP/pr-body.md"
-            log "warn: $PRGNAM: upstream is at ${current}, this repo was at ${previous}"
-          fi
-
       # One branch per package, so a newer run updates the open PR instead of
       # opening another.
       - uses: ./.github/actions/open-pr
-        # Nothing changed, so gen left no outputs and there is no PR to open.
         if: steps.gen.outputs.subject != ''
         with:
           token: ${{ secrets.UPDATE_PR_TOKEN }}

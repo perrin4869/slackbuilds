@@ -66,10 +66,10 @@ jobs:
           PRGNAM: ${{ matrix.package.prgnam }}
         run: |
           set -euo pipefail
-          src="sbo/${CATEGORY}/${PRGNAM}"
-          # The whole directory, deletions included: what gets built is what
-          # submit.yml mirrors upstream, patches and helpers too.
-          rsync -a --checksum --delete "$src/" "upstream/${CATEGORY}/${PRGNAM}/"
+          source scripts/lib.sh
+          # The whole directory, patches and helpers too: what gets built is what
+          # submit.yml pushes upstream.
+          mirror "sbo/${CATEGORY}/${PRGNAM}" "upstream/${CATEGORY}/${PRGNAM}"
 
       - name: Select build image
         id: meta

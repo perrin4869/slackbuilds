@@ -18,24 +18,25 @@ verify a change without GitHub, and the traps that have already caught us.
   `regenerate-package.sh`, `check-build.sh`, and vendored `rust-info.sh`, which here
   prints the `DOWNLOAD`/`MD5SUM` block that `regenerate-package.sh` merges.
 - `.github/workflows/` - `webhook.yml` and `poll.yml` detect, `update-pr.yml`
-  opens the PR here, `submit.yml` pushes it upstream, `sync-newreleases.yml`
-  reconciles the newreleases.io projects, `check.yml` builds, `lint.yml` lints,
-  `tests.yml` tests.
+  writes the version and opens the PR here, `adopt.yml` mirrors upstream's copy
+  when it changed without a release, `submit.yml` pushes it upstream,
+  `sync-newreleases.yml` reconciles the newreleases.io projects, `check.yml`
+  builds, `lint.yml` lints, `tests.yml` tests.
 - `.github/actions/` - `open-pr` (branch, PR, notification comment) and
   `setup-nvchecker`.
 - `tests/` - bats-core tests; `README.md` says how to run them.
 
 The data path: a release event or the weekly poll resolves a version, and
 `check-package.sh` answers `NEEDS_UPDATE` / `UP_TO_DATE` / `PENDING` / `FROZEN`.
-An update PR regenerates `sbo/<category>/<prgnam>/` from a fresh upstream checkout
-and records `BASE_COMMIT` - the upstream commit it was generated from - in the
-package's conf. A build this repo is ahead on stays, whatever upstream says, since it
-is a submission in flight; and when upstream already has the release and this repo
-does too, it opens nothing. Merging it triggers `submit.yml`, which re-checks that
-upstream has not touched that directory since `BASE_COMMIT` and then pushes the
-reviewed files to `$SBO_FORK` as `<prgnam>/<version>` and opens the upstream PR. A
-copy that is already upstream's - what an update PR that adopted upstream's copy
-leaves behind - submits nothing, and says so instead of failing.
+`update-pr.yml` writes the version it is given - poll and webhook send the release's,
+a manual run may send any, for a downgrade or a lock - and `adopt.yml` mirrors
+upstream's copy for a package that changed without a release, a build this repo is
+ahead on staying, since it is a submission in flight. Both record `BASE_COMMIT`, the
+upstream commit they were generated from, in the package's conf. Merging either
+triggers `submit.yml`, which re-checks that upstream has not touched that directory
+since `BASE_COMMIT` and then pushes the reviewed files to `$SBO_FORK` as
+`<prgnam>/<version>` and opens the upstream PR; a downgrade is pushed as such, and a
+copy that is already upstream's submits nothing and says so instead of failing.
 
 ## Verifying a change
 

@@ -32,3 +32,19 @@ matrix_entry() {
         --arg version "${3:?version required}" \
         '{prgnam: $prgnam, category: $category, version: $version}'
 }
+
+# Record the upstream commit a package was generated from, in its conf, so
+# submit.yml can tell whether upstream touched it since. Replaces an existing
+# BASE_COMMIT or appends one.
+# Usage: record_base_commit <prgnam>
+record_base_commit() {
+    local base conf
+    base="$(git -C upstream rev-parse HEAD)"
+    conf="packages/${1:?prgnam required}.conf"
+    if grep -q '^BASE_COMMIT=' "$conf"; then
+        sed -i "s|^BASE_COMMIT=.*|BASE_COMMIT=${base}|" "$conf"
+    else
+        printf '%s\n' "# Upstream commit this package was last generated from." \
+            "BASE_COMMIT=${base}" >> "$conf"
+    fi
+}

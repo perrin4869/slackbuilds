@@ -22,6 +22,14 @@ die() {
     exit 1
 }
 
+# Mirror one directory over another: every file identical, compared by checksum so a
+# same-sized same-dated edit is caught, and files only in the destination deleted. The
+# trailing slash makes rsync copy the contents, not the directory itself.
+# Usage: mirror <src> <dst>
+mirror() {
+    rsync -a --checksum --delete "${1:?src required}/" "${2:?dst required}/"
+}
+
 # --- package config -----------------------------------------------------
 
 # Reset first so one package's fields don't leak into the next.

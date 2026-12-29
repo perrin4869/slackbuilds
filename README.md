@@ -23,8 +23,9 @@ upstream release ──▶ webhook.yml / poll.yml open a PR here
 - `sbo/<category>/<prgnam>/` - this repo's copy of each package, laid out as in
   `SlackBuildsOrg/slackbuilds`. An update PR's **Files changed** is what
   `submit.yml` submits, and it refuses when upstream moved the package since.
-  A newer `VERSION`, or a higher `BUILD` for the same version, is submitted. New
-  SlackBuilds go through the form on the slackbuilds.org website.
+  A newer `VERSION`, a deliberate downgrade, or a higher `BUILD` for the same
+  version, is submitted. New SlackBuilds go through the form on the
+  slackbuilds.org website.
 - `packages/<prgnam>.conf` - how to detect and regenerate each package.
 - `image/` - the check image: `Dockerfile`, its two toolchain variants, the
   boot entrypoint, and `sbopkg.conf`, which `check.yml` mounts as sbopkg's
@@ -122,12 +123,11 @@ A release that is already proposed on the package's open update PR is reported
 `PENDING` rather than `UP_TO_DATE`: nothing is left for the pipeline to do, but
 it is waiting on a merge rather than being current.
 
-Nothing but `submit.yml` should move a package upstream, so upstream being
-ahead of this repo's `VERSION` is reported and acted on: the version to reach
-is whichever of upstream's and the release is newer, and `update-pr.yml`
-generates from upstream, so the PR carries the other person's changes. The PR
-gets a comment naming both versions, because that notification is how you find
-out.
+Nothing but `submit.yml` should move a package upstream. `update-pr.yml` writes
+the version it is given - poll and webhook send the release's, a manual run may
+send any, for a downgrade or a lock - and `adopt.yml` mirrors upstream's copy for a
+package that changed without a release. When upstream had moved, the PR gets a
+comment naming both versions, because that notification is how you find out.
 
 newreleases.io webhook payload template:
 

@@ -131,6 +131,9 @@ jobs:
             commit_msg="${CATEGORY}/${PRGNAM}: Updated for version ${version}"
           elif [ "$version" = "$current" ] && [ "$build" -gt "$upstream_build" ]; then
             commit_msg="${CATEGORY}/${PRGNAM}: Rebuilt for version ${version}"
+          elif version_gt "$current" "$version"; then
+            # A deliberate downgrade, written by hand into the update PR.
+            commit_msg="${CATEGORY}/${PRGNAM}: Downgraded to version ${version}"
           else
             summary_row "$PRGNAM" FAILED "upstream has ${current} build ${upstream_build}" >> "$GITHUB_STEP_SUMMARY"
             die "$PRGNAM: nothing to submit - upstream has ${current} build ${upstream_build}, this repo has ${version} build ${build}; bump VERSION or BUILD"
@@ -160,9 +163,9 @@ jobs:
           GH_TOKEN="$SUBMIT_TOKEN" gh repo sync "$SBO_FORK" --branch "$UPSTREAM_REF" ||
               die "$PRGNAM: could not sync $SBO_FORK's $UPSTREAM_REF"
 
-          # Mirror the directory, deletions included: a patch can stop being needed,
-          # and the BASE_COMMIT check above proved upstream has not touched it.
-          rsync -a --checksum --delete "$pkg_dir/" "upstream/${CATEGORY}/${PRGNAM}/"
+          # A patch can stop being needed, so deletions come too; the BASE_COMMIT
+          # check above proved upstream has not touched it since.
+          mirror "$pkg_dir" "upstream/${CATEGORY}/${PRGNAM}"
 
           branch="${PRGNAM}/${version}"
           fork_url="https://github.com/${SBO_FORK}.git"

@@ -63,3 +63,54 @@ run_step() { # <dir> <workflow> <job> <step> [VAR=VALUE ...]
 with_stubs() { # prints the PATH value to use
 	printf '%s/stubs:/usr/bin:/bin:/usr/sbin:/sbin' "$BATS_TEST_DIRNAME"
 }
+
+# The yq fixture the update-pr and adopt gen steps run against: our copy under sbo/
+# and a checkout of it under upstream/, plus the payload the wget stub serves.
+# Prints the directory the copies live in. The stub environment is exported by the
+# caller, since an export inside a $(...) subshell dies with it.
+yq_fixture() {
+	local dir tracked upstream
+	dir="$(repo_copy)"
+	tracked="$dir/sbo/system/yq"
+	upstream="$dir/upstream/system/yq"
+	mkdir -p "$upstream"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.info" "$upstream/yq.info"
+	cp "$BATS_TEST_DIRNAME/fixtures/yq-1.0.0.SlackBuild" "$upstream/yq.SlackBuild"
+	git -C "$dir/upstream" init -q .
+	git -C "$dir/upstream" add -A
+	git -C "$dir/upstream" -c user.email=t@t -c user.name=t commit -qm upstream
+	# regenerate downloads the source; the wget stub serves this payload.
+	printf 'tarball payload\n' | gzip >"$dir/payload"
+	# Our copy is upstream's, as it is after the last update PR was merged.
+	rm -rf "$tracked"
+	mkdir -p "$tracked"
+	cp "$upstream/yq.info" "$upstream/yq.SlackBuild" "$tracked/"
+	# A checkout, since the steps ask git whether the mirror changed anything. The
+	# upstream clone is not part of it.
+	git -C "$dir" init -q .
+	printf 'upstream/\n' >>"$dir/.git/info/exclude"
+	git -C "$dir" add -A
+	git -C "$dir" -c user.email=t@t -c user.name=t commit -qm base
+	printf '%s\n' "$dir"
+}
+
+# A package's version and build, in its .info and its SlackBuild.
+set_version() { # <dir> <version> <build>
+	sed -i "s/^VERSION=.*/VERSION=\"$2\"/" "$1/yq.info"
+	sed -i "s/^VERSION=\${VERSION:-.*/VERSION=\${VERSION:-$2}/" "$1/yq.SlackBuild"
+	sed -i "s/^BUILD=\${BUILD:-.*/BUILD=\${BUILD:-$3}/" "$1/yq.SlackBuild"
+}
+
+# One output a gen step leaves for the action that opens the PR.
+pr_output() { # <name>
+	# shellcheck disable=SC2154  # $output is set by bats' run
+	printf '%s\n' "$output" | section outputs | output_of "$1"
+}
+
+# The notification comment, or nothing. It is a heredoc output, so it does not read
+# like the others.
+comment_output() {
+	# shellcheck disable=SC2154  # $output is set by bats' run
+	printf '%s\n' "$output" | section outputs |
+		sed -n '/^comment<<COMMENT_EOF$/,/^COMMENT_EOF$/p' | sed '1d;$d'
+}

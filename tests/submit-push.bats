@@ -52,6 +52,15 @@ submit() {
 	[[ "$stderr" == *"could not ask the fork"* ]]
 }
 
+@test "a downgrade is submitted, and titled as one" {
+	with_versions 1.11.4 1 2.0.0 1
+	run --separate-stderr submit
+	[ "$status" -eq 1 ]
+	[[ "$stderr" == *"could not ask the fork"* ]]
+	[ "$(git -C "$dir/upstream" log -1 --format='%s')" = \
+		"system/yq: Downgraded to version 1.11.4" ]
+}
+
 @test "the same version and build fails the run" {
 	with_versions 4.53.6 1 4.53.6 1
 	run --separate-stderr submit
