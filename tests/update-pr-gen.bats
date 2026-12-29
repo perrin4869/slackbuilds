@@ -131,18 +131,22 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[ ! -e "$tracked/notes" ]
 }
 
-@test "a release upstream has gone past stands at upstream's version" {
-	# our build 9 was made for 1.0.0, so it does not follow the copy of 1.2.0
+@test "the version adopted is upstream's, not the one the event named" {
+	# A late or redelivered event: it says 1.1.0, and upstream has moved to 1.2.0 by the
+	# time the job runs. Contrived, but it is the only way to see the difference - when
+	# the two agree, as they usually do, either number gives the same answer.
 	set_version "$tracked" 1.0.0 9
 	git -C "$dir" -c user.email=t@t -c user.name=t commit -qam rebuild
 	set_version "$upstream" 1.2.0 1
 	run --separate-stderr run_gen 1.1.0
 	[ "$status" -eq 0 ]
 	[[ "$stderr" == *"upstream is already at 1.2.0"* ]]
+	# the copy, the title and the build are 1.2.0's, not the 1.1.0 that was asked for;
+	# build 9 was made for 1.0.0, so it does not follow either
 	grep -qxF 'VERSION="1.2.0"' "$tracked/yq.info"
 	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
-	[ ! -e "$dir/wget.calls" ]
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.2.0" ]
+	[ ! -e "$dir/wget.calls" ]
 }
 
 @test "the same version and build leave upstream's pair in place" {
