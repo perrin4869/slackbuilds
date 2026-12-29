@@ -71,8 +71,10 @@ run_gen() { # <version> [VAR=VALUE ...]
 	# what submit.yml re-checks before pushing
 	grep -qF "BASE_COMMIT=$(git -C "$dir/upstream" rev-parse HEAD)" \
 		"$dir/packages/yq.conf"
-	# the source was fetched, because this one was written rather than adopted
+	# the source was fetched, because this one was written rather than adopted, and
+	# the checksum is of what was fetched rather than the one upstream's copy carried
 	grep -qF 'yq-1.1.0.tar.gz' "$dir/wget.calls"
+	grep -qxF "MD5SUM=\"$(md5sum "$dir/payload" | cut -d' ' -f1)\"" "$tracked/yq.info"
 	# and the body says what merging does: submit it
 	grep -qF 'Merging submits' "$BATS_TEST_TMPDIR/pr-body.md"
 	# and the PR the action opens is titled for what was written, with no callout:
