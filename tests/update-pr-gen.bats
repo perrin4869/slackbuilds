@@ -156,12 +156,18 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[ "$(grep -c '^BASE_COMMIT=' "$dir/packages/yq.conf")" -eq 0 ]
 }
 
-@test "a rebuild upstream merged raises the build" {
+@test "a rebuild upstream merged raises the build, and brings what it changed" {
 	set_version "$upstream" 1.0.0 4
+	# the rebuild was not only a bump: it carries a patch this repo does not have
+	printf -- '--- a/x\n+++ b/x\n' >"$upstream/fix.patch"
+	printf 'PKGNAM="yq"\n' >"$upstream/slack-desc"
 	run --separate-stderr run_gen 1.0.0
 	[ "$status" -eq 0 ]
 	# upstream's build 4, not the 1 our copy had and not a reset to 1
 	grep -qxF 'BUILD=${BUILD:-4}' "$tracked/yq.SlackBuild"
+	# and the rest of the rebuild with it
+	[ -f "$tracked/fix.patch" ]
+	grep -qxF 'PKGNAM="yq"' "$tracked/slack-desc"
 	[ ! -e "$dir/wget.calls" ]
 }
 
