@@ -1,0 +1,4 @@
+# Pinned: our configs rely on include_regex being a fullmatch filter and on the
+# newver file format, neither of which is a promise across majors. Dependabot
+# keeps this current (see .github/dependabot.yml).
+nvchecker==2.22

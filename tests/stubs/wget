@@ -1,0 +1,54 @@
+#!/bin/bash
+# Stand-in for wget: serves $WGET_STUB_PAYLOAD, to the path after -O when the caller
+# gives one, otherwise to the name each URL ends in - which is how a download of
+# several files at once lands them. A URL for a crate is served
+# $WGET_STUB_CRATE_PAYLOAD instead, since the crate and the tarball cannot be the same
+# bytes. Every invocation's arguments are appended to $WGET_STUB_LOG; $WGET_STUB_FAIL
+# fails the download with that message, so a test can drive the failure path without a
+# network.
+
+set -uo pipefail
+
+if [ -n "${WGET_STUB_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$WGET_STUB_LOG"
+fi
+
+if [ -n "${WGET_STUB_FAIL:-}" ]; then
+    echo "wget stub: $WGET_STUB_FAIL" >&2
+    exit 1
+fi
+
+if [ -z "${WGET_STUB_PAYLOAD:-}" ] || [ ! -f "$WGET_STUB_PAYLOAD" ]; then
+    echo "wget stub: WGET_STUB_PAYLOAD is not set to a file" >&2
+    exit 2
+fi
+
+out=""
+urls=()
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -O) out="${2:-}" ;;
+        -*) ;;
+        *) urls+=("$1") ;;
+    esac
+    shift
+done
+
+if [ -n "$out" ]; then
+    cp "$WGET_STUB_PAYLOAD" "$out"
+    exit 0
+fi
+
+for url in "${urls[@]}"; do
+    file="$(basename "$url")"
+    case "$file" in
+        *.crate)
+            if [ -z "${WGET_STUB_CRATE_PAYLOAD:-}" ]; then
+                echo "wget stub: no WGET_STUB_CRATE_PAYLOAD for $url" >&2
+                exit 2
+            fi
+            cp "$WGET_STUB_CRATE_PAYLOAD" "$file"
+            ;;
+        *) cp "$WGET_STUB_PAYLOAD" "$file" ;;
+    esac
+done

@@ -1,0 +1,3 @@
+# Tests only: tests/harness/run_step.py parses the workflows with PyYAML to pull
+# a step's run: body out. Nothing in the pipeline needs it.
+pyyaml==6.0.5

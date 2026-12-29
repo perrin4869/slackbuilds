@@ -1,0 +1,121 @@
+---
+name: Open update PR
+
+# Writes a version for one package and opens the PR that submits it upstream.
+# Reusable from poll/webhook, and dispatchable by hand for versions the triggers
+# cannot express - a downgrade, a lock.
+
+on:
+  workflow_call:
+    inputs:
+      prgnam:
+        required: true
+        type: string
+      category:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+    secrets:
+      UPDATE_PR_TOKEN:
+        required: true
+
+  workflow_dispatch:
+    inputs:
+      prgnam:
+        description: 'Package (PRGNAM).'
+        required: true
+        type: string
+      category:
+        description: 'Upstream category, e.g. system.'
+        required: true
+        type: string
+      version:
+        description: 'Version to write.'
+        required: true
+        type: string
+
+# pull-requests: write is for the Notify comment, posted with the default token.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    name: ${{ inputs.prgnam }} -> ${{ inputs.version }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Upstream is read-only for us, so the default token suffices and is not
+      # persisted; path: is relative to the workspace, which is what the
+      # container mounts below.
+      - uses: actions/checkout@v7
+        with:
+          repository: SlackBuildsOrg/slackbuilds
+          path: upstream
+          ref: master
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Generate the package files
+        id: gen
+        env:
+          # Untrusted input: keep in env, see the Security section in README.
+          PRGNAM: ${{ inputs.prgnam }}
+          CATEGORY: ${{ inputs.category }}
+          VERSION: ${{ inputs.version }}
+          SBO_FORK: ${{ vars.SBO_FORK }}
+        run: |
+          set -euo pipefail
+          source .github/lib.sh
+          SBO_FORK="$(sbo_fork)"
+
+          pkg_dir="sbo/${CATEGORY}/${PRGNAM}"
+          upstream_info="upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.info"
+          [ -f "$upstream_info" ] || die "$PRGNAM: not at ${CATEGORY}/${PRGNAM} upstream"
+          [ -f "${pkg_dir}/${PRGNAM}.info" ] \
+            || die "$PRGNAM: no ${pkg_dir}/${PRGNAM}.info - copy the package in first (see README)"
+
+          # Upstream's whole directory becomes ours, so a patch it added comes with
+          # it; regenerate-package.sh then writes the pair for the version.
+          mirror "upstream/${CATEGORY}/${PRGNAM}" "$pkg_dir"
+
+          scripts/regenerate-package.sh "$PRGNAM" "$VERSION" upstream "$pkg_dir"
+
+          subject="${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}"
+          branch="update/${PRGNAM}"
+
+          record_base_commit "$PRGNAM"
+
+          cat > "$RUNNER_TEMP/pr-body.md" << EOF
+          Detected upstream update: **${CATEGORY}/${PRGNAM} → ${VERSION}**.
+
+          Merging submits **Files changed** to
+          [SlackBuildsOrg/slackbuilds](https://github.com/SlackBuildsOrg/slackbuilds)
+          from \`${SBO_FORK}:${PRGNAM}/${VERSION}\`, as
+          \`${CATEGORY}/${PRGNAM}: Updated for version ${VERSION}\`.
+          \`submit.yml\` refuses to submit if upstream moved the package in the meantime.
+          EOF
+
+          {
+            echo "subject=${subject}"
+            echo "branch=${branch}"
+          } >> "$GITHUB_OUTPUT"
+
+      # One branch per package, so a newer run updates the open PR instead of
+      # opening another.
+      - uses: ./.github/actions/open-pr
+        if: steps.gen.outputs.subject != ''
+        with:
+          token: ${{ secrets.UPDATE_PR_TOKEN }}
+          title: ${{ steps.gen.outputs.subject }}
+          commit-message: ${{ steps.gen.outputs.subject }}
+          body-path: ${{ runner.temp }}/pr-body.md
+          branch: ${{ steps.gen.outputs.branch }}
+          assignees: ${{ github.repository_owner }}
+          comment: ${{ steps.gen.outputs.comment }}
+          add-paths: |
+            sbo/${{ inputs.category }}/${{ inputs.prgnam }}
+            packages/${{ inputs.prgnam }}.conf
