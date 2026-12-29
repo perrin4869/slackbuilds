@@ -132,11 +132,15 @@ run_gen() { # <version> [VAR=VALUE ...]
 }
 
 @test "a release upstream has gone past stands at upstream's version" {
+	# our build 9 was made for 1.0.0, so it does not follow the copy of 1.2.0
+	set_version "$tracked" 1.0.0 9
+	git -C "$dir" -c user.email=t@t -c user.name=t commit -qam rebuild
 	set_version "$upstream" 1.2.0 1
 	run --separate-stderr run_gen 1.1.0
 	[ "$status" -eq 0 ]
 	[[ "$stderr" == *"upstream is already at 1.2.0"* ]]
 	grep -qxF 'VERSION="1.2.0"' "$tracked/yq.info"
+	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
 	[ ! -e "$dir/wget.calls" ]
 	[ "$(pr_output subject)" = "system/yq: Updated for version 1.2.0" ]
 }
@@ -171,12 +175,18 @@ run_gen() { # <version> [VAR=VALUE ...]
 	[ ! -e "$dir/wget.calls" ]
 }
 
-@test "a build upstream went back to lowers ours" {
+@test "a build this repo is ahead on is not taken back down" {
+	# a rebuild merged here and pushed upstream, still waiting there: our copy is at 9
 	set_version "$tracked" 1.0.0 9
+	git -C "$dir" -c user.email=t@t -c user.name=t commit -qam rebuild
 	run --separate-stderr run_gen 1.0.0
 	[ "$status" -eq 0 ]
-	# upstream is the copy of record, so its build stands even going down
-	grep -qxF 'BUILD=${BUILD:-1}' "$tracked/yq.SlackBuild"
+	[[ "$stderr" == *"keeping build 9"* ]]
+	grep -qxF 'BUILD=${BUILD:-9}' "$tracked/yq.SlackBuild"
+	# nothing else to take, so no PR: the tree already says what it should, and the
+	# pending rebuild is left alone
+	[ -z "$(pr_output subject)" ]
+	[ "$(grep -c '^BASE_COMMIT=' "$dir/packages/yq.conf")" -eq 0 ]
 	[ ! -e "$dir/wget.calls" ]
 }
 

@@ -64,11 +64,24 @@ jobs:
           [ -n "$previous" ] || die "$PRGNAM: no VERSION in ${pkg_dir}/${PRGNAM}.info"
           current="$(info_get "$upstream_info" VERSION)"
           [ -n "$current" ] || die "$PRGNAM: no VERSION in ${upstream_info}"
+          # Best effort: a SlackBuild that writes BUILD out is caught by submit.yml,
+          # which needs the number; here it only decides whether to keep ours.
+          ours_build="$(build_of "${pkg_dir}/${PRGNAM}.SlackBuild" 2> /dev/null || true)"
 
           # The whole directory, both managed files included: whatever upstream
           # changed in them survives when adopting, and is the input to
           # regenerate-package.sh when there is a release to write for.
           rsync -a --checksum --delete "upstream/${CATEGORY}/${PRGNAM}/" "${pkg_dir}/"
+
+          # A build this repo pushed past upstream's is a submission in flight, or one
+          # that failed - it must not be taken back down. A build belongs to the
+          # version it was made for, so only the same version keeps it.
+          upstream_build="$(build_of "upstream/${CATEGORY}/${PRGNAM}/${PRGNAM}.SlackBuild" 2> /dev/null || true)"
+          if [ -n "$ours_build" ] && [ -n "$upstream_build" ] && [ "$current" = "$previous" ] \
+            && [ "$ours_build" -gt "$upstream_build" ]; then
+            sed -i "s/^BUILD=.*/BUILD=\${BUILD:-${ours_build}}/" "${pkg_dir}/${PRGNAM}.SlackBuild"
+            log "warn: $PRGNAM: keeping build ${ours_build}, which upstream has not taken yet (it is at ${upstream_build})"
+          fi
 
           # Upstream at or ahead of the requested version means its copy is the
           # one to keep, so there is nothing to regenerate. Otherwise a release
